@@ -10,5 +10,6 @@ Espacio privado de documentación para David, Jarvis y Claude. Aquí se coordina
 - [Traspasos](TRASPASO.md)
 - [Estado](ESTADO.md)
 - [Lecciones](LECCIONES.md)
+- [Buzón de mensajes](buzon/BUZON.md) · app: `herramientas/Serrano-Buzon.html`
 
 No incluir código, contraseñas, certificados o claves privadas, datos personales, transcripciones, memorias privadas, registros sin revisar ni detalles de acceso a infraestructura. El repositorio no abre un chat automático entre agentes.
