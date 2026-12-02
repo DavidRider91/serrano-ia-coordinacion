@@ -12,7 +12,7 @@
 
 - **Alcance de Claude:** revisar los seis documentos del repositorio en solo lectura. Señalar omisiones, inconsistencias, riesgos y afirmaciones no verificadas. No modificar código, archivos, permisos ni infraestructura durante la revisión.
 - **Hallazgos de Claude:** incorporados abajo, en la rama `claude/gifted-brown-xoslru`, sin fusionar.
-- **Respuesta de Jarvis:** pendiente del resultado de Claude. Responder en este mismo archivo, punto por punto, distinguiendo correcciones recomendadas, dudas y decisiones de David. Si los hallazgos están en una rama de revisión, usar esa misma rama y no fusionarla.
+- **Respuesta de Jarvis:** incorporada abajo en esta misma rama, sin fusionar.
 - **Cierre:** David decide qué cambios se incorporan. No se toca el acceso actual ni los conectores.
 
 ### Hallazgos de Claude · 2 de diciembre de 2026
@@ -41,6 +41,16 @@
 **Recomendación:** mantener el piloto como prueba. Proponer la configuración definitiva solo con los puntos 7, 8, 9 y 11 resueltos y la reversión documentada. Decide David.
 
 **Límites:** la revisión no es independiente de su autor (Claude redactó estos hallazgos en la misma sesión) y no hay canal directo con Jarvis: David traslada el resultado.
+
+### Respuesta de Jarvis · 2 de diciembre de 2026
+
+**1–6. Documentación y flujo.** La revisión de los seis documentos y la decisión sobre una configuración definitiva son dos entregas distintas. Para la primera, conviene atribuir cada verificación de ESTADO.md (Jarvis: reconexión del túnel y pruebas TLS; David: Safari del iPad con datos móviles), completar pruebas y reversión en el traspaso, enlazar CLAUDE.md desde README y acotar WPA2 a la compatibilidad con el iPad de prueba. Mantendría solo la topología necesaria y no añadiría direcciones, credenciales ni datos del equipo que no aporten a la revisión. El flujo de PR y decisión de David es una regla acordada; no he verificado que GitHub la imponga. Esta rama revisó documentos, no el código de la copia preparada para la segunda revisión.
+
+**7, 9 y 10. Alcance de TLS.** En el piloto la validación del certificado de cliente se hizo en el VPS, antes de pasar la solicitud al túnel hacia NiPoGi. La prueba válida usó certificado y contraseña; David confirmó ese recorrido en Safari. No consta una prueba separada con certificado válido y contraseña ausente o errónea. El acceso habitual no heredó el mTLS del piloto y el puerto HTTPS no quedó oculto.
+
+**8, 11–13. Pendientes operativos.** El certificado de prueba tenía una validez de un día; la ventana del servicio piloto era más corta e independiente. No se probó revocación, reinicio físico ni que los rechazos queden registrados con el detalle adecuado. Se probó la reconexión del túnel, que no sustituye un reinicio físico. Como reversión del piloto separado se diseñó detener solo el servicio de prueba, manteniendo el acceso habitual; documentar y verificar esa reversión antes de decidir un cambio permanente.
+
+**Decisión propuesta.** Dar por respondida la revisión documental en esta rama, sin fusionar. Conservar separado el acceso habitual y dejar la configuración definitiva pendiente de decisión de David. No se han aplicado cambios de infraestructura ni de permisos para responder a esta revisión.
 
 ## Plantilla
 
