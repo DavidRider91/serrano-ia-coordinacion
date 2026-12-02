@@ -255,6 +255,62 @@ Se proponen como pruebas aisladas del cliente: DOM simulado en `vm`, XHR control
 - **Sin probar todavía:** la prueba en el iPad físico (Safari y app nativa) sigue pendiente, y los casos 7 y 8 solo se confirman allí.
 - **Siguiente paso:** cuando Jarvis publique el cambio, Claude lo revisará contra esta tabla. No hay edición en paralelo.
 
+## Revisión del candidato de recuperación del borrador · Claude · 2 de diciembre de 2026
+
+- **Material:** `SerranoIA_Safari_recuperacion_revision.zip`, que David entregó a Claude. Contiene `LEEME.txt`, `grupo-cliente.js` (reemplazo candidato) y `grupo-cliente-recuperacion.test.cjs` (nuevo). No está subido a GitHub.
+- **Lo que no hizo Claude:** no copió los archivos al repositorio ni editó `grupo-cliente.js`. No fusionó, no desplegó y no usó red ni servicios reales.
+- **Método:** las pruebas se ejecutaron en una copia aislada de `serrano-integrado/` (rama en `3da02e7`) con los dos archivos del zip superpuestos. Marcas: **[E]** prueba ejecutada; **[L]** lectura del código; **[H]** hipótesis.
+
+### Pruebas ejecutadas (Node 22.23.5, Linux)
+
+- **Pruebas de Jarvis:** 5 de 5 en `grupo-cliente-recuperacion.test.cjs`; junto con `grupo-fiabilidad` (8) y `chat-estilo` (1), 14 de 14. **[E]**
+- **Sintaxis:** el `grupo-cliente.js` candidato sigue en ES5 (acorn). **[E]**
+- **Casos de la tabla anterior que Jarvis no probaba:** 8 simulaciones propias con el mismo arnés, fuera del repositorio. Las 8 pasan. Las dos últimas confirman huecos, no aciertos. **[E]**
+
+### Resultado frente a la tabla de casos límite
+
+| Caso | Resultado |
+| --- | --- |
+| 1. Primer intento con el ID caducado | **Cumple [E].** Renueva, avisa de que no se ha enviado y no pide autorización. |
+| 2. Intento incierto y después caducado | **Cumple [E].** Muestra «sigue sin confirmar» y exige autorización; si se cancela, no sale nada. |
+| 3. Edición tras autorizar | **Cumple [L].** La autorización se pide en cada pulsación con el texto de ese momento. |
+| 4. Doble pulsación | **Cumple [E].** Un solo POST. |
+| 5. Reintento seguro con el mismo ID | **Cumple [E].** Reutiliza el ID y no pide autorización. |
+| 6. Recarga con un intento en curso o incierto | **No cubierto [E].** El estado solo está en memoria. Tras recargar, el borrador se pierde y un nuevo envío del mismo texto sale con un ID nuevo **sin advertencia**, lo que puede duplicar. |
+| 7. Modo privado de Safari | No aplica todavía: no usa `sessionStorage`. |
+| 8. Volver atrás con la página en caché (`pageshow`) | **No cubierto [L/H].** |
+| 9. 202 con `archived` | **Cumple [E].** |
+| 10. 202 con otro ID | **Cumple [E].** Queda «No se confirmó» y conserva el borrador. |
+| 11. Más de 4000 bytes | Sin cambios: el servidor lo rechaza con 400 en el primer intento («No se admitió»). Correcto. |
+| 12. Sondeo durante un intento incierto | **Cumple [E].** No cambia token ni ID. |
+| 13. Dos pestañas | Sin tratar (límite conocido). |
+| 14. Envío sin JavaScript | Sin cambios. |
+| 15. Limpieza tras confirmar | Cumple en memoria; no hay almacenamiento que limpiar. |
+
+### Hallazgos
+
+1. **[E/H] Bloqueante para la app nativa, no para Safari: «Enviar como nuevo» depende de `window.confirm()`** (`grupo-cliente.js:84` del candidato).
+   - `SerranoIA-iPad-native/main.m` no implementa `WKUIDelegate`. Sin él, WKWebView no muestra el diálogo y `confirm()` devuelve `false` (comportamiento documentado de WebKit; **[H]** sin probar en el iPad).
+   - En la simulación con `confirm()` devolviendo `false`, cinco pulsaciones no generan ningún POST.
+   - Consecuencia: en la app no se puede reenviar nunca. La salida natural es recargar, y entonces se pierde la advertencia (hallazgo 2).
+   - *Corrección propuesta:* un control dentro de la página, por ejemplo un segundo botón «Sí, enviar como nuevo» que aparece junto al aviso y caduca si cambia el texto. Alternativa: implementar `WKUIDelegate` en `main.m`.
+2. **[E] La recarga permite un duplicado sin advertencia (caso 6).**
+   - El estado «intento sin confirmar» vive en memoria.
+   - Tras recargar, el mismo texto se envía con un ID nuevo sin pedir autorización.
+   - El enfoque de Jarvis («el usuario debe autorizar expresamente un nuevo envío») no se cumple en ese camino.
+   - *Corrección propuesta:* guardar en `sessionStorage`, **antes** de `send()`, el borrador, el ID intentado y una huella del texto, protegido con try/catch para el modo privado. Al cargar la página, si hay un intento sin confirmar, reintentar primero con el mismo ID. Si el servidor lo rechaza, pasar a «Enviar como nuevo». Borrarlo todo al confirmar.
+3. **[L] Menor: tras una renovación sin advertencia,** `keepNotice` queda activo hasta el siguiente envío y oculta «Los agentes están respondiendo…» (`grupo-cliente.js:49,67`). Solo afecta a la presentación.
+4. **[L] Coherencia:** la traza del intento anterior nunca se muestra como «No enviado». El aviso dice «sigue sin confirmar» y la conversación del servidor solo muestra rondas registradas. Cumple lo pedido.
+
+### Recomendación
+
+- **Integrar en la rama de revisión, en Safari:** el candidato mejora claramente lo actual. Cumple los casos 1 a 5, 9, 10 y 12 y no envía nada sin una pulsación expresa. Puede entrar como paso intermedio.
+- **Probar en el iPad:** con la app nativa todavía no, hasta corregir el hallazgo 1 (o limitar la prueba a Safari).
+- **Antes de desplegar:** corregir los hallazgos 1 y 2. El 2 es el único camino que encontré por el que el cliente puede duplicar un envío sin advertir.
+- **Prueba física (según el LEEME de Jarvis):** copia separada, adaptadores externos simulados y solo Safari. Añadir la recarga a mitad de envío.
+- **Decide:** David.
+- **Cómo revertir:** no copiar los dos archivos o restaurar `grupo-cliente.js` desde la rama.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:
