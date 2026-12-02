@@ -11,3 +11,9 @@
 | Grupo y otros conectores remotos | No se han activado en esta fase. |
 
 **Decisión pendiente:** si conviene llevar el certificado de cliente al servicio habitual o mantenerlo como prueba. El piloto no cambia la exposición del puerto principal ni sustituye una VPN.
+
+## Proyecto aparte, pendiente después de Serrano IA
+
+- **Recepcionista de IA para hoteles pequeños.** David pidió retomarlo cuando esté terminada la aplicación Serrano IA. No iniciado.
+- **Primera hipótesis:** atender consultas repetitivas por WhatsApp y correo y derivar a recepción lo que requiera intervención humana. Las llamadas quedan para una fase posterior. No sustituye al personal presencial.
+- **Primer paso al retomarlo:** validar el problema con dos o tres hoteles y comprobar si pagarían por un piloto. Instalación más cuota por hotel y horario de cobertura son hipótesis, no decisiones cerradas.
