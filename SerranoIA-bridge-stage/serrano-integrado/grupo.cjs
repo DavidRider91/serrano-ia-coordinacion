@@ -13,7 +13,12 @@ function createGroup({adapters={},timeoutMs=8000,limit=40}={}){
    if(existing.digest!==digest)throw Error('El identificador ya corresponde a otro mensaje.');
    return {id,done:existing.done};
   }
-  if(byId.size>=limit)throw Error('Limite de la sesion de prueba.');
+  if(byId.size>=limit){
+   // Libera la ronda terminada más antigua; las rondas en curso nunca se descartan.
+   const finished=[...byId.values()].find(r=>members.every(name=>r.states[name].state!=='pending'));
+   if(!finished)throw Error('Limite de la sesion de prueba.');
+   byId.delete(finished.id);
+  }
   const states=Object.fromEntries(members.map(name=>[name,{state:'pending'}]));
   const record={id,digest,states,done:null};
   byId.set(id,record);
@@ -29,6 +34,7 @@ function createGroup({adapters={},timeoutMs=8000,limit=40}={}){
     ]);
     if(!reply||reply.id!==id||reply.agent!==name){states[name]={state:'unconfirmed'};return;}
     if(reply.state==='received'){states[name]={state:'received'};return;}
+    if(reply.state==='not_sent'){states[name]={state:'not_sent'};return;}
     if(reply.state==='responded'&&typeof reply.text==='string'&&reply.text.trim()&&Buffer.byteLength(reply.text,'utf8')<=12000){states[name]={state:'responded',text:reply.text};return;}
     states[name]={state:'unconfirmed'};
    }catch{states[name]={state:'unconfirmed'};}

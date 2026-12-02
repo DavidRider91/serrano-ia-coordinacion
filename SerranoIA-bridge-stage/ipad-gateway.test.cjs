@@ -5,7 +5,7 @@ test('solo el iPad autenticado, rutas de usuario, POST del mismo origen',()=>{
  const r=(url,method,headers={},ip=c.ipadIp)=>({url,method,socket:{remoteAddress:ip},headers:{host:c.host,authorization:auth,...headers}});
  assert.equal(authorize(r('/','GET'),c),200);
  assert.equal(authorize(r('/','GET',{authorization:''}),c),401);
- assert.equal(authorize(r('/','GET',{},'192.0.2.10'),c),403);
+ assert.equal(authorize(r('/','GET',{},'192.0.2.11'),c),403);
  assert.equal(authorize(r('/','GET',{host:'example.invalid'}),c),403);
  assert.equal(authorize(r('/worker/claim','POST'),c),404);
  assert.equal(authorize(r('/consultar','POST',{'content-length':'200',referer:'https://'+c.host+'/'}),c),200);

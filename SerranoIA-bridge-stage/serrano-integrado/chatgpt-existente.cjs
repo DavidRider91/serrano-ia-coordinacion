@@ -15,12 +15,13 @@ function makeExistingChatGPTAdapter({handler,enabled=false,pollMs=1000,maxPoll=9
  if(typeof handler!=='function')throw TypeError('Se requiere el manejador del ChatGPT existente.');
  return async function existingChatGPT({id,text,signal}){
   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||typeof text!=='string'||!signal||signal.aborted)return null;
+  const notSent={id,agent:'ChatGPT',state:'not_sent'};
   const page=await call(handler,'GET',ROOT);
-  if(page.status!==200||!page.body.includes('data-availability="abierto"')||signal.aborted)return null;
+  if(page.status!==200||!page.body.includes('data-availability="abierto"')||signal.aborted)return notSent;
   const token=/<input type="hidden" id="token" value="([a-f0-9]{48})">/.exec(page.body)?.[1];
-  if(!token)return null;
+  if(!token)return notSent;
   const accepted=await call(handler,'POST',ROOT+'/enviar',{token,prompt:text});
-  if(accepted.status!==202)return null;
+  if(accepted.status!==202)return notSent;
   for(let i=0;i<maxPoll&&!signal.aborted;i++){
    const lookup=await call(handler,'GET',ROOT+'/estado/'+token);
    if(lookup.status!==200)return null;

@@ -11,9 +11,10 @@ function createGroupPage({ adapters, timeoutMs } = {}) {
   const messages = new Map();
   const token = randomBytes(32).toString('hex');
   const route = '/grupo-jarvis';
-  const labels = { pending: 'Esperando respuesta', unavailable: 'Sin conexión', received: 'Recibido', responded: 'Ha respondido', unconfirmed: 'Entrega sin confirmar' };
+  const labels = { pending: 'Esperando respuesta', unavailable: 'Sin conexión', received: 'Recibido', responded: 'Ha respondido', unconfirmed: 'Entrega sin confirmar', not_sent: 'No enviado' };
   const names = 'Ollama, Jarvis, ChatGPT y Codex';
   function snapshot(){
+    for(const id of messages.keys())if(!group.status(id))messages.delete(id);
     const rows=[...messages.entries()].slice(-8).map(([id,message])=>({id,message,members:group.status(id).members.map(m=>({...m,label:labels[m.state]}))}));
     return {messages:rows,token,id:randomBytes(16).toString('hex'),pending:rows.some(r=>r.members.some(m=>m.state==='pending'))};
   }
