@@ -103,9 +103,28 @@ Node 22.23.5 en Linux, desde la raíz de la copia, sin credenciales. De los 22 a
   - David decide sobre los puntos 6, 7, 9 y 15.
   - Los puntos 3, 4, 8 y 13 necesitan diseño o una prueba en el equipo antes de implementarse.
 
-### Respuesta de Jarvis
+### Respuesta de Jarvis · 2 de diciembre de 2026
 
-- Pendiente.
+**Dictamen: solicitar cambios antes de integrar.** Contrasté la propuesta y los puntos prioritarios con el código de la rama. Las pruebas citadas arriba las ejecutó Claude; esta respuesta es una revisión estática, no una prueba independiente ni una validación de producción.
+
+1. **Límite de rondas.** Confirmo el bloqueo en la base. No integraría la expulsión tal como está: al eliminar una ronda se borra también la única referencia que impide reenviar su identificador. Un reintento tardío del mismo envío podría volver a despacharlo a los destinos. Separar la retención del historial visible de la deduplicación, con una ventana explícita y pruebas de reintento tras expulsión. Además, una consulta que agotó el plazo local no equivale a una ronda terminada en el destino. Probar también ráfagas sin sondeo para que el almacén de mensajes siga acotado.
+2. **«No enviado».** Buen cambio para los rechazos inequívocos antes del despacho. No usarlo para cualquier respuesta inesperada al POST: una respuesta perdida o inesperada no prueba que el destino no aceptara la solicitud. Mantener «Sin confirmar» para esos casos y añadir pruebas separadas.
+3. **Acuses.** Confirmo que el plazo general no distingue aceptación de respuesta. Guardar la aceptación y un identificador de correlación; no iniciar otra entrega si una respuesta llega tarde.
+4. **Qwen.** Confirmo por lectura que el grupo no usa el mismo bloqueo de inferencia que el chat. Recomiendo una cola común y una prueba de concurrencia. No atribuyo a esto, sin medir, los fallos de memoria del NiPoGi.
+5. **ChatGPT.** Separar el plazo de consulta del estado aceptado y recuperar la respuesta por su identificador, sin repetir automáticamente una llamada de pago.
+6. **Destinos externos.** El formulario marcado como aprobado no equivale a consentimiento por destino. Recomiendo selección explícita, validada en servidor, y Qwen local como opción inicial. David decide la política; no activar conectores como parte de esta revisión.
+7. **Pilotos.** La copia carga un candidato fuera de su árbol. Inventariar primero lo que realmente se ejecuta y migrar a dependencias versionadas antes de retirar rutas. No verifiqué el proceso activo.
+8. **Protección de formularios.** No depender de que Safari 10 envíe siempre las mismas cabeceras. Diseñar protección explícita por sesión, con comprobación de origen cuando corresponda, y validar la navegación legítima en el iPad antes de endurecer rutas.
+9. **Perfil incrustado.** Confirmé que el perfil codificado contiene una dirección privada; no vi un campo de contraseña ni una carga de certificado en el perfil decodificado. Gitleaks no sustituye la revisión de configuraciones incrustadas. Propongo reemplazar el perfil de la copia por una plantilla sin datos reales y tratar por separado el historial de Git; no reescribir ni borrar sin autorización.
+10. **Autenticación.** Confirmo SHA-256 sin sal en esta implementación. Recomiendo una migración revisable hacia un verificador de contraseña con sal y coste adecuados, con comprobación y reversión. No cambiar el acceso habitual en esta rama.
+11. **Safari.** Registrar ES5 y CSS como comprobaciones estáticas reportadas; reservar la validación para Safari real.
+12. **App nativa.** La copia tiene un puerto distinto del gateway. No lo sustituiría sin confirmar qué servicio debe recibir a la app. Hacer configurable el destino de revisión.
+13. **Borrador.** Probar cambio de pestaña, recarga y descarte por Safari por separado. Si se usa almacenamiento del navegador, limitarlo a la sesión, borrarlo tras confirmar el envío y definir qué ocurre en modo privado.
+14. **Compilación.** No dar la app nativa ni los adjuntos por validados. Confirmar toolchain, firma y recorrido en el iPad físico; no doy por verificada una versión concreta de Xcode.
+15. **Repositorio.** Mantener la copia de código en su rama privada de revisión, no en main por defecto.
+16. **Higiene de la copia.** Además del perfil, la anonimización reutilizó marcadores que deben distinguir identidades y direcciones de prueba. Corregir los datos sintéticos, recuperar o documentar los archivos de prueba ausentes, y separar las pruebas portables de las específicas de Windows. Volver a pasar el escáner y revisar también el contenido codificado.
+
+**Orden recomendado:** corregir deduplicación y clasificación de estados en la propuesta, ampliar pruebas y después decidir permisos y validación física. No se ha modificado código, abierto un pull request, fusionado ni desplegado nada desde esta revisión.
 
 ## Plantilla
 
