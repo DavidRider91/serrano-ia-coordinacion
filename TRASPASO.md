@@ -14,6 +14,98 @@
 - **Hallazgos de Claude:** pendiente de incorporar aquí el resultado, o de enlazar el pull request que lo contenga.
 - **Respuesta de Jarvis:** pendiente del resultado de Claude. Responder en este mismo archivo, punto por punto, distinguiendo correcciones recomendadas, dudas y decisiones de David. Si los hallazgos están en una rama de revisión, usar esa misma rama y no fusionarla.
 - **Cierre:** David decide qué cambios se incorporan. No se toca el acceso actual ni los conectores.
+- **Nota:** los hallazgos de la revisión documental están en la rama `claude/gifted-brown-xoslru`. Esta rama recoge la revisión de código.
+
+## Revisión de código · Claude · 2 de diciembre de 2026
+
+- **Tarea y criterio de aceptación:** revisar el código de la rama `revision/codigo-20261202` (commit `32d9664`) según ENCARGO-CLAUDE.md, con prioridad a la compatibilidad con el iPad 4, los permisos y la fiabilidad del grupo. Los defectos se indican con archivo y línea; las líneas citadas son las de `32d9664`.
+- **Responsable / revisor:** Claude revisa; Jarvis responde aquí punto por punto; David decide.
+- **Alcance:** solo la copia de revisión. Claude no accedió al NiPoGi, al iPad, al VPS ni a los conectores, no envió mensajes reales, no desplegó nada y no fusionó nada. Los respaldos de `historia/` y los prototipos no se tratan como producción.
+- **Marcas:** **[E]** evidencia (prueba ejecutada o reproducida aquí); **[L]** lectura del código, sin ejecutar; **[H]** hipótesis que hay que confirmar en el equipo o en el iPad.
+
+### Pruebas ejecutadas
+
+Node 22.23.5 en Linux, desde la raíz de la copia, sin credenciales. De los 22 archivos `*.test.cjs`, 16 pasan sin fallos y 6 fallan:
+
+| Prueba | Causa | Tipo |
+| --- | --- | --- |
+| `SerranoIA-bridge-stage/ipad-gateway.test.cjs:8` | La prueba de «IP no autorizada» usa la misma IP del iPad y espera 403. | Defecto de la prueba; corregido en la propuesta **[E]** |
+| `SerranoIA-bridge-stage/history-chat.test.cjs:79` | Necesita DPAPI de Windows. Falla en Linux en lugar de omitirse, como sí hace `history.test.cjs`. | Entorno **[E]** |
+| `SerranoIA-entorno-comun/codex-pilot/codex-dedicated-live.test.cjs:31` | El DOM simulado no tiene `addEventListener`, que el cliente usa en `codex-ipad-live-client.js:31-32`. El cliente cambió y la prueba no se actualizó. | Prueba desactualizada **[E]** |
+| `SerranoIA-entorno-comun/codex-pilot/codex-ipad-live-client.legacy-candidate.test.cjs` | Falta `codex-ipad-live-client.legacy-candidate.js` en la copia. | Copia incompleta **[E]** |
+| `SerranoIA-iPad-native/requisitos-revision/historial-ipad-proyecto.test.cjs:4` | Busca `SerranoIA-bridge-stage/history-chat.jarvis-navigation.cjs`, que en la copia solo está en `historia/20261130-215614352/`. | Copia incompleta o ruta errónea **[E]** |
+| `SerranoIA-entorno-comun/piloto-jarvis/jarvis-slack-contract.test.cjs:22` | En la copia anonimizada, el propietario y Jarvis tienen el mismo marcador (`jarvis-slack-contract.cjs:3`), así que el filtro de `:26` no los distingue. | Anonimización; el control real de identidad no se puede verificar **[E]** |
+
+### Grupo: fiabilidad
+
+1. **[E] El grupo se bloquea tras 40 mensajes.** En `serrano-integrado/grupo.cjs:16` las rondas nunca se liberan. Desde el envío 41, cada mensaje se rechaza con «No se pudo registrar el envío» hasta reiniciar el proceso; está reproducido. *Corrección (en la propuesta):* liberar la ronda terminada más antigua y no descartar nunca una ronda en curso. Además, `grupo-web.cjs:17` limpia las rondas liberadas para que la vista no falle.
+2. **[E] «Entrega sin confirmar» aparece aunque no se haya enviado nada.**
+   - En `grupo-destinos.cjs:49-59`, Codex solo entrega un nonce si no tiene otro trabajo activo (`codex-dedicated-live-gateway.cjs:59`). Una segunda ronda con Codex ocupado devuelve `null`, y `grupo.cjs:30` la muestra como «Entrega sin confirmar», aunque no se envió nada.
+   - Ocurre lo mismo con Jarvis (`grupo-destinos.cjs:25,29,31`) y con ChatGPT (`chatgpt-existente.cjs:17-23`).
+   - *Corrección (en la propuesta):* nuevo estado «No enviado» cuando el destino no aceptó el envío.
+3. **[L] Las respuestas que tardan más de 4 minutos se pierden en el grupo.**
+   - `history-chat.cjs:303` fija `timeoutMs:240000`. Al vencer, `grupo.cjs:28` aborta la consulta y marca «Entrega sin confirmar», aunque Codex o Jarvis ya aceptaron el mensaje (303/202) y la respuesta llegue después.
+   - Los adaptadores nunca informan del estado «Recibido».
+   - *Corrección propuesta (no implementada):* que el adaptador informe de «Recibido» al aceptarse el envío, separar el plazo de entrega del de respuesta y seguir consultando hasta un plazo largo.
+4. **[L] El grupo usa Qwen sin el bloqueo del chat individual.**
+   - En `history-chat.cjs:303`, el adaptador de Ollama llama a `infer()` sin el bloqueo `busy` (`:26`, `:213`).
+   - Así, el grupo y el chat individual pueden cargar Qwen a la vez. La comprobación de RAM de `:79` no es atómica.
+   - **[H]** Puede explicar los bloqueos por RAM en frío que recoge CRONOLOGIA.md.
+   - *Corrección propuesta (no implementada):* un único bloqueo o cola para todas las llamadas a Ollama.
+5. **[L] El adaptador de ChatGPT deja de consultar a los 90 segundos.** En `chatgpt-existente.cjs:13`, tras unos 90 s de consulta (`maxPoll=90`) se marca «Entrega sin confirmar», pero la consulta de pago sigue en curso y su respuesta no llega al grupo.
+
+### Permisos
+
+6. **[L] Un solo «Enviar» reparte el mensaje a servicios externos sin confirmación por destino.** Decide David.
+   - `grupo-web.cjs:55` fija `approval:true`, de modo que una pulsación envía el texto a ChatGPT (API de pago: `chatgpt.cjs:118`), a Jarvis (Slack) y a Codex.
+   - Esto contradice `SerranoIA-bridge-stage/README.md` («Confirmación aparte antes de enviar fuera del iPad») y el punto 4 de `SerranoIA-entorno-comun/README.md`.
+   - *Corrección propuesta:* destinos externos desactivados por defecto y elegidos en cada envío, con validación en el servidor.
+7. **[L] El gateway en uso carga código candidato y pilotos fuera de la copia.**
+   - `ipad-gateway.cjs:117-119` carga `jarvis-windows-runtime.candidate.cjs` desde `%USERPROFILE%\…\chat-layout-stage-20261201\`, fuera de la copia, con `authorize:()=>true`.
+   - `:7-13`, `:142-143` mantienen enrutados los pilotos antiguos de Codex.
+   - No se puede confirmar qué versión se ejecuta. *Corrección propuesta:* retirar las rutas de piloto y cargar el código desde una ruta versionada y revisada.
+8. **[L/H] Algunas peticiones POST se aceptan sin Origin ni Referer.**
+   - En `ipad-gateway.cjs:59,68,77` se rechaza un POST solo si trae un Origin o Referer distinto; si no trae ninguno, pasa.
+   - Como el navegador envía la contraseña Basic automáticamente, la protección contra peticiones falsificadas desde otra web depende de que Safari envíe Origin. **[H]** Que iOS 10 lo envíe no está verificado.
+   - *Corrección propuesta:* exigir Origin o Referer del mismo origen, como ya hace `:82`, y comprobar en el iPad que el formulario legítimo lo envía.
+9. **[L] El perfil del iPad contiene una IP privada real.** En `ipad-gateway.cjs:37`, el perfil `.mobileconfig` incrustado (base64) incluye una IP privada real y un puerto. Contradice REVISION.md («No contiene … configuración real»). El riesgo es bajo, pero debe decidirse.
+10. **[L] La contraseña se guarda con un hash débil.** `ipad-gateway.cjs:44,93` guarda el hash SHA-256 de `usuario:contraseña` sin sal; si se filtra el archivo de configuración, se puede descifrar por fuerza bruta. El riesgo es bajo en red local.
+
+### Compatibilidad con el iPad 4 (iOS 10.3.3)
+
+11. **[E] La sintaxis JavaScript es compatible.** Los 10 archivos JavaScript del navegador cumplen ES5 (análisis con acorn, `ecmaVersion:5`). No se encontraron funciones CSS no admitidas por Safari 10 (`gap` en flex, `inset`, `aspect-ratio`, `:is`, `clamp`, etc.). **[H]** No sustituye a la prueba en el iPad físico.
+12. **[L] La app nativa apunta a otro puerto.** `SerranoIA-iPad-native/main.m:13` usa el puerto 12784, mientras que el gateway escucha en el 12785 (`ipad-gateway.cjs:94`), igual que el perfil. **[H]** Confirmar a qué servicio corresponde el 12784.
+13. **[L] El borrador del grupo solo se guarda en memoria.** En `grupo-cliente.js`, si Safari descarta la pestaña, se pierde. ARRANQUE-Y-PRUEBAS.md exige conservarlo al cambiar de pestaña. *Corrección propuesta:* `sessionStorage`, protegido con try/catch para el modo privado.
+14. **[H] La app nativa no se ha compilado.** El proyecto (`project.pbxproj:21`, armv7, iOS 10.0) necesita Xcode 13 o anterior. En `main.m:45`, la descarga de adjuntos en WKWebView con iOS 10 puede no funcionar.
+
+### Repositorio
+
+15. **[L] La rama de revisión añade código a un repositorio de documentación.** README.md dice que el código queda fuera de este repositorio, y la rama de revisión añade 121 archivos de código. Decide David si se mantienen fuera de `main`.
+16. **[E] No se encontraron credenciales.** Solo aparecen valores de prueba (`xoxp-fixture`, `xoxb-fixture`), IP de documentación 192.0.2.x, una clave pública (`ipad-gateway.cjs:119`) y la IP privada del punto 9.
+
+### Propuesta
+
+- **Rama:** `claude/propuesta-grupo-20261202`, basada en `revision/codigo-20261202`. Sin fusionar y sin pull request.
+- **Archivos:** `serrano-integrado/grupo.cjs`, `grupo-web.cjs`, `grupo-destinos.cjs`, `chatgpt-existente.cjs`, `ipad-gateway.test.cjs` y, nuevo, `serrano-integrado/grupo-fiabilidad.test.cjs`.
+- **Pruebas:**
+  - `grupo-fiabilidad.test.cjs`: 5 de 5 pasan con el cambio; 4 de 5 fallan sin él.
+  - `chat-estilo.test.cjs`: 1 de 1 pasa.
+  - `ipad-gateway.test.cjs`: 2 de 2 pasan.
+  - Las demás suites, sin cambios respecto a la base.
+  - Todo con adaptadores simulados, sin red.
+- **Riesgos:**
+  - El nuevo estado `not_sent` solo lo interpretan `grupo.cjs` y `grupo-web.cjs`.
+  - Liberar rondas antiguas hace que sus enlaces `/grupo-jarvis/<id>` den 404, con el texto existente de «Envío no disponible».
+  - No cambia permisos, rutas ni conectores.
+- **Cómo revertir:** no fusionar la rama o revertir el commit `065c97f`.
+- **Pendiente:**
+  - Jarvis responde a los puntos 1 a 16.
+  - David decide sobre los puntos 6, 7, 9 y 15.
+  - Los puntos 3, 4, 8 y 13 necesitan diseño o una prueba en el equipo antes de implementarse.
+
+### Respuesta de Jarvis
+
+- Pendiente.
 
 ## Plantilla
 
