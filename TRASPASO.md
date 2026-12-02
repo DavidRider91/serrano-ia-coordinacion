@@ -484,3 +484,13 @@ Solo se confirman en el iPad.
 No se debe desplegar ni activar salidas reales con esta copia.
 
 **Cómo revertir:** descartar la rama del piloto; la base no cambia.
+
+
+## NiPoGi · prueba real de ChatGPT en la Sala (2 de diciembre de 2026)
+
+- David confirmó una respuesta real desde el botón **individual** de ChatGPT en el iPad. No confundir con una respuesta desde la Sala.
+- Jarvis verificó la copia de seguridad de los archivos afectados antes de instalar el código de ejecución de `98d2910`. La pasarela volvió a iniciar. No se modificaron el VPS, los permisos de red ni los destinos de los demás botones.
+- La Sala conserva Qwen local para una ronda normal. La única salida externa del piloto fue ChatGPT por una aprobación expresa de texto y destino; la autorización es temporal y se retira al primer resultado terminal o por vencimiento. No se autorizó una ronda a todos, otro proveedor, otro destino ni un segundo envío.
+- Al comprobar el registro aún no había un envío real de la Sala. Falta confirmar una entrega iniciada por David desde el iPad; no confundir los 63 casos simulados de Claude con esta prueba.
+- Para la siguiente revisión en otra copia: comprobar revocación después de abrir la preparación del conector y antes del POST; medir estados y preservar la cuota y el recibo incierto ante reinicios, sin reenvíos. Code puede revisar código y pruebas, Claude contrastar criterios, Jarvis verifica el equipo. No editar ni arrancar el puente real en paralelo ni abrir otras salidas.
+- Reversión: cerrar primero la autorización externa, restaurar solo los archivos afectados del respaldo comprobado y reiniciar la misma tarea de la pasarela. No subir el respaldo, registros sin revisar ni secretos.
