@@ -293,14 +293,14 @@ async function handler(req,res){
     }catch{send(res,503,'El motor local no está disponible o no respondió a tiempo.',question,'',chat,transcript);}
   } catch { if(!res.headersSent&&!res.destroyed) send(res,400,'La solicitud se interrumpió.'); } finally { if(!detached)busy=false; }
 }
-function listenHistory({history,key,fixture,codexState,jarvisState,chatgptState,groupAdapters,groupChatGPTHandler,groupChatGPTAllowed=()=>false,groupLocalOllama=false,makeOllamaAudio,voiceSettings,voice}){ audioFor=makeOllamaAudio?.({settings:voiceSettings,voice,lookup(ownerId,replyId){
+function listenHistory({history,key,fixture,codexState,jarvisState,chatgptState,groupAdapters,groupChatGPTHandler,groupChatGPTAllowed=()=>false,groupExternal,groupPrincipal,groupLocalOllama=false,makeOllamaAudio,voiceSettings,voice}){ audioFor=makeOllamaAudio?.({settings:voiceSettings,voice,lookup(ownerId,replyId){
   const id=replyId.slice(0,48);
   const chat=chats.get(id)||archived(id);
   if(!chat||chat.scope!==ownerId)return null;
   const match=chat.turns.find(turn=>typeof turn.a==='string'&&audioId(id,turn.a)===replyId);
   return match?{ownerId,id:replyId,agent:'Ollama',text:match.a}:null;
  }});
-const chatgpt=makeExistingChatGPTAdapter({handler:groupChatGPTHandler,enabled:typeof groupChatGPTHandler==="function",groupAllowed:groupChatGPTAllowed});const ollama=async({id,text,signal})=>({id,agent:'Ollama',state:'responded',text:await infer(text,[],null,signal)});groupPage=createGroupPage({adapters:{...(groupLocalOllama?{Ollama:ollama}:{}),...groupAdapters,...(chatgpt?{ChatGPT:chatgpt}:{})},timeoutMs:240000});if(typeof chatgptState==="function")chatgptStatus=chatgptState;if(typeof jarvisState==='function')jarvisStatus=jarvisState;if(typeof codexState==="function")codexStatus=codexState;diskHistory=history;proxyKey=key;inferFixture=fixture;
+const chatgpt=makeExistingChatGPTAdapter({handler:groupChatGPTHandler,enabled:typeof groupChatGPTHandler==="function",groupAllowed:groupChatGPTAllowed});const ollama=async({id,text,signal})=>({id,agent:'Ollama',state:'responded',text:await infer(text,[],null,signal)});groupPage=createGroupPage({adapters:{...(groupLocalOllama?{Ollama:ollama}:{}),...groupAdapters,...(chatgpt?{ChatGPT:chatgpt}:{})},timeoutMs:240000,external:groupExternal,principal:groupPrincipal});if(typeof chatgptState==="function")chatgptStatus=chatgptState;if(typeof jarvisState==='function')jarvisStatus=jarvisState;if(typeof codexState==="function")codexStatus=codexState;diskHistory=history;proxyKey=key;inferFixture=fixture;
  if(!diskHistory||!(/^[a-f0-9]{64}$/.test(proxyKey||'')))throw Error('Parámetros privados del historial no válidos.');
  const server=http.createServer(handler);
  return new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',()=>{UI_PORT=server.address().port;hosts.add('127.0.0.1:'+UI_PORT);resolve(server);});});

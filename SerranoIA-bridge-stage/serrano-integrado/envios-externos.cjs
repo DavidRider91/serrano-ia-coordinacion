@@ -10,12 +10,13 @@ function createExternalSends({destinations, hourlyLimit, audit, now=Date.now, ti
  for(const [key,d] of allowed)allowed.set(key,Object.freeze({label:d.label,send:d.send}));
  const drafts=new Map(), reports=new Map(), queue=[], times=[];
  let enabled=false, busy=false, scheduled=false, auditFailure=false;
- function emit(item,result){
+ function emit(item,result,answer){
   try{
    audit({id:item.id,time:new Date(now()).toISOString(),requester:item.requester,approver:item.approver,
      destination:item.destination,reason:item.reason,result});
    if(reports.size>=1024&&!reports.has(item.id))reports.delete(reports.keys().next().value);
-   reports.set(item.id,{owner:item.requester,result,expiresAt:now()+HOUR});
+   // La respuesta solo la ve quien aprobó el envío; nunca pasa al registro de auditoría.
+   reports.set(item.id,{owner:item.requester,result,...(typeof answer==='string'?{answer}:{}),expiresAt:now()+HOUR});
    return true;
   }catch{
    auditFailure=true;
@@ -67,21 +68,21 @@ function createExternalSends({destinations, hourlyLimit, audit, now=Date.now, ti
    times.push(time);
    busy=true;
    const ctl=new AbortController();
-   let timer,result='sin_confirmar';
+   let timer,result='sin_confirmar',answer;
    try{
     const reply=await Promise.race([
      allowed.get(item.destination).send({id:item.id,text:item.text,signal:ctl.signal}),
      new Promise(resolve=>{timer=setTimeout(()=>{ctl.abort();resolve(null);},timeoutMs);})
     ]);
     if(reply?.id===item.id&&reply.destination===item.destination){
-     if(reply.state==='delivered')result='entregado';
+     if(reply.state==='delivered'){result='entregado';if(typeof reply.text==='string'&&reply.text.trim()&&Buffer.byteLength(reply.text,'utf8')<=12000)answer=reply.text;}
      if(reply.state==='not_sent')result='no_enviado';
     }
    }catch{}finally{clearTimeout(timer);busy=false;}
-   emit(item,result);
+   emit(item,result,answer);
   }
   if(enabled&&queue.length&&!scheduled){scheduled=true;setImmediate(dispatch);}
  }
- return Object.freeze({preview,confirm,setEnabled,status:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner?r.result:null;},isEnabled:()=>enabled,choices:()=>[...allowed].map(([key,d])=>({key,label:d.label}))});
+ return Object.freeze({preview,confirm,setEnabled,status:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner?r.result:null;},answer:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner&&typeof r.answer==='string'?r.answer:null;},isEnabled:()=>enabled,choices:()=>[...allowed].map(([key,d])=>({key,label:d.label}))});
 }
 module.exports={createExternalSends};

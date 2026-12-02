@@ -114,7 +114,21 @@ async function start(){
  const voiceDir=path.join(process.env.USERPROFILE,'SerranoIA-entorno-comun','piper-prueba');
  const makeOllamaAudio=require(path.join(voiceDir,'ollama-audio.cjs')).makeAudio;
  const voiceSettings={dir:require('node:os').tmpdir(),piper:path.join(voiceDir,'piper','piper.exe'),model:path.join(voiceDir,'es_ES-mls_9972-low.onnx')};
- try{historyServer=await require('./serrano-integrado/history-chat.cjs').listenHistory({groupLocalOllama:true,groupAdapters:{Jarvis:makeJarvisAdapter(()=>jarvisHandler),Codex:makeCodexAdapter(()=>direct?.page)},makeOllamaAudio,voiceSettings,groupChatGPTHandler:require('./SerranoIA-candidato/lib/chatgpt.cjs').handle,groupChatGPTAllowed:()=>require('./serrano-integrado/chatgpt-existente.cjs').readGroupAuthorization(path.join(process.env.LOCALAPPDATA||'',"SerranoIA-OpenAI-Bot",'grupo-autorizacion.json')),chatgptState:()=>{try{const p=path.join(process.env.LOCALAPPDATA,'SerranoIA-OpenAI-Bot','policy.json');const state=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));return require('./SerranoIA-candidato/lib/consumo.cjs').isCreditWindowOpen(state)?'Disponible':'Saldo pendiente';}catch{return 'Sin activar';}},jarvisState:()=>jarvisHandler?'Disponible':'Pendiente',codexState:()=>direct?.isOnline()?'Online':'Desconectado',history:require('./history.cjs').windowsHistory(),key:historyKey});}catch{console.error('Historial cifrado no disponible. Se mantiene el chat local sin archivo.');}
+ // ChatGPT desde el grupo: solo envíos aprobados uno a uno (texto exacto, destino y motivo),
+ // con registro, límite por hora y corte. Requiere grupo-autorizacion.json además del crédito del botón individual.
+ const botDir=path.join(process.env.LOCALAPPDATA||'','SerranoIA-OpenAI-Bot');
+ const {readGroupAuthorization,makeChatGPTDestination}=require('./serrano-integrado/chatgpt-existente.cjs');
+ const groupChatGPTAllowed=()=>readGroupAuthorization(path.join(botDir,'grupo-autorizacion.json'));
+ let groupExternal;
+ try{
+  groupExternal=require('./serrano-integrado/envios-externos.cjs').createExternalSends({
+   destinations:{chatgpt:makeChatGPTDestination({handler:require('./SerranoIA-candidato/lib/chatgpt.cjs').handle,groupAllowed:groupChatGPTAllowed})},
+   hourlyLimit:5,timeoutMs:60000,
+   audit:entry=>fs.appendFileSync(path.join(botDir,'auditoria-grupo.jsonl'),JSON.stringify(entry)+'\n',{mode:0o600})
+  });
+  if(groupChatGPTAllowed())groupExternal.setEnabled(true);
+ }catch{groupExternal=undefined;console.error('Envíos externos del grupo no disponibles; el grupo sigue solo con Qwen.');}
+ try{historyServer=await require('./serrano-integrado/history-chat.cjs').listenHistory({groupLocalOllama:true,groupAdapters:{Jarvis:makeJarvisAdapter(()=>jarvisHandler),Codex:makeCodexAdapter(()=>direct?.page)},makeOllamaAudio,voiceSettings,groupChatGPTHandler:require('./SerranoIA-candidato/lib/chatgpt.cjs').handle,groupChatGPTAllowed,groupExternal,groupPrincipal:'ipad',chatgptState:()=>{try{const p=path.join(process.env.LOCALAPPDATA,'SerranoIA-OpenAI-Bot','policy.json');const state=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));return require('./SerranoIA-candidato/lib/consumo.cjs').isCreditWindowOpen(state)?'Disponible':'Saldo pendiente';}catch{return 'Sin activar';}},jarvisState:()=>jarvisHandler?'Disponible':'Pendiente',codexState:()=>direct?.isOnline()?'Online':'Desconectado',history:require('./history.cjs').windowsHistory(),key:historyKey});}catch{console.error('Historial cifrado no disponible. Se mantiene el chat local sin archivo.');}
 
 
  async function startJarvis(){

@@ -111,3 +111,55 @@ t('aun con las dos autorizaciones, el cierre de salidas del grupo sigue mandando
  assert.equal(view.members.find(m=>m.name==='ChatGPT').state,'not_sent');
  assert.deepEqual(calls,{get:0,post:0});
 });
+
+// Extremo a extremo por HTTP: grupo → aprobación por mensaje → botón individual → respuesta en pantalla.
+const {once}=require('node:events');
+const {createExternalSends}=require('./envios-externos.cjs');
+const {makeChatGPTDestination}=require('./chatgpt-existente.cjs');
+const {isolatedServer}=require('./prueba-envios-local.cjs');
+async function e2e(test,{groupOk}){
+ const stateDir=tmp();
+ await prepareConsumptionState(stateDir);
+ const now=()=>Date.parse('2026-12-02T20:00:00Z');
+ const policy={enabled:true,creditVerifiedAtMs:now()-60000,creditValidUntilMs:now()+3600000,maxAttempts:3};
+ const prompts=[];
+ const handler=createChat({readPolicy:()=>policy,stateDir,now,transport:async payload=>{prompts.push(payload);return {status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'Respuesta de ChatGPT simulada'}]}]};}});
+ const audit=[];
+ const external=createExternalSends({destinations:{chatgpt:makeChatGPTDestination({handler,groupAllowed:()=>groupOk,pollMs:5,maxPoll:50})},hourlyLimit:5,timeoutMs:5000,audit:e=>audit.push(e)});
+ external.setEnabled(true);
+ let local=0;
+ const server=isolatedServer({adapters:{Ollama:async({id})=>{local++;return {id,agent:'Ollama',state:'responded',text:'ok'};}},external,principal:'ipad'}).listen(0,'127.0.0.1');
+ test.after(()=>{server.closeAllConnections();server.close();fs.rmSync(stateDir,{recursive:true,force:true});});
+ await once(server,'listening');
+ const base='http://127.0.0.1:'+server.address().port;
+ const {token,id}=await (await fetch(base+'/grupo-jarvis/estado')).json();
+ const post=body=>fetch(base+'/grupo-jarvis',{method:'POST',body:new URLSearchParams({token,...body}),redirect:'manual'});
+ // Una ronda normal del grupo sigue yendo solo a Qwen.
+ assert.equal((await fetch(base+'/grupo-jarvis',{method:'POST',body:new URLSearchParams({token,id,text:'hola grupo'}),headers:{accept:'application/json'}})).status,202);
+ await new Promise(r=>setTimeout(r,20));
+ assert.equal(local,1);assert.equal(prompts.length,0);
+ const page=await (await fetch(base+'/grupo-jarvis')).text();
+ assert.match(page,/<option value="chatgpt">ChatGPT<\/option>/);
+ const preview=await (await post({action:'preview',destination:'chatgpt',text:'Pregunta exacta para ChatGPT'})).text();
+ assert.match(preview,/Pregunta exacta para ChatGPT/);
+ assert.equal(prompts.length,0,'la vista previa no envía nada');
+ const approvalId=/name="approvalId" value="([a-f0-9]{48})"/.exec(preview)[1];
+ assert.equal((await post({action:'confirm',approvalId,reason:'prueba e2e'})).status,202);
+ let html='';
+ // «Entrega sin confirmar» también se muestra mientras se despacha: esperar a un estado final.
+ for(let i=0;i<200;i++){html=await (await post({action:'status',approvalId})).text();if(/Entregado|No enviado/.test(html))break;await new Promise(r=>setTimeout(r,10));}
+ return {html,prompts,audit};
+}
+t('HTTP: con autorización del grupo, el envío aprobado llega a ChatGPT y la respuesta se ve',async test=>{
+ const {html,prompts,audit}=await e2e(test,{groupOk:true});
+ assert.match(html,/Entregado/);
+ assert.match(html,/Respuesta de ChatGPT simulada/);
+ assert.equal(prompts.length,1);
+ assert.ok(!JSON.stringify(audit).includes('Respuesta de ChatGPT simulada'),'la respuesta no va al registro');
+ assert.ok(!JSON.stringify(audit).includes('Pregunta exacta'),'el texto no va al registro');
+});
+t('HTTP: sin autorización del grupo, el envío aprobado queda «No enviado» y no gasta crédito',async test=>{
+ const {html,prompts}=await e2e(test,{groupOk:false});
+ assert.match(html,/No enviado/);
+ assert.equal(prompts.length,0);
+});

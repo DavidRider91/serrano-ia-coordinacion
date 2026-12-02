@@ -49,4 +49,16 @@ function readGroupAuthorization(file){
   return !!v&&!Array.isArray(v)&&Object.keys(v).length===2&&v.version===1&&v.grupoChatGPT===true;
  }catch{return false;}
 }
-module.exports={makeExistingChatGPTAdapter,readGroupAuthorization};
+// Destino de los envíos externos aprobados uno a uno desde el grupo (envios-externos.cjs).
+// Reutiliza el botón individual con su crédito y su límite diario, y exige además la autorización del grupo.
+function makeChatGPTDestination({handler,groupAllowed=()=>false,pollMs=1000,maxPoll=55}={}){
+ const ask=makeExistingChatGPTAdapter({handler,enabled:true,groupAllowed,pollMs,maxPoll});
+ return Object.freeze({label:'ChatGPT',send:async({id,text,signal})=>{
+  if(typeof id!=='string'||!/^[a-f0-9]{48}$/.test(id))return null;
+  const reply=await ask({id:id.slice(0,32),text,signal});
+  if(reply?.state==='responded')return {id,destination:'chatgpt',state:'delivered',text:reply.text};
+  if(reply?.state==='not_sent')return {id,destination:'chatgpt',state:'not_sent'};
+  return null; // Sin confirmación fiable: queda «sin confirmar» y no se reenvía.
+ }});
+}
+module.exports={makeExistingChatGPTAdapter,readGroupAuthorization,makeChatGPTDestination};

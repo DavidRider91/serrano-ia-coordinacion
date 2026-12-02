@@ -69,7 +69,8 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
       if(action==='status'){
         const id=form.get('approvalId'),state=external.status(id,principal);
         const labels={en_cola:'En cola',despachando:'Entrega sin confirmar',sin_confirmar:'Entrega sin confirmar',no_enviado:'No enviado',entregado:'Entregado',cancelado:'Cancelado antes del envío'};
-        return state?show('<p>'+labels[state]+'</p>'+check(id),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
+        const answer=typeof external.answer==='function'?external.answer(id,principal):null;
+        return state?show('<p>'+labels[state]+'</p>'+(answer?'<p>Respuesta:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(answer)+'</pre>':'')+check(id),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
       }
       if(action==='stop'){external.setEnabled(false);return show('<p>Envíos externos cortados. Cola cancelada.</p>',200);}
       if(action==='confirm'){
