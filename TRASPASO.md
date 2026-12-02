@@ -198,6 +198,63 @@ Node 22.23.5 en Linux, desde la raíz de la copia, sin credenciales. De los 22 a
 - **Decide:** David.
 - **Cómo revertir:** no integrar la rama o revertir `4cfbfee`.
 
+## Enfoque de recuperación del borrador en `grupo-cliente.js` · Claude · 2 de diciembre de 2026
+
+- **Alcance:** revisar el enfoque que Jarvis describió a David y proponer casos límite. Claude no ha visto el código nuevo (no estaba publicado al escribir esto) ni ha editado `grupo-cliente.js`. Base: `56562c0` y POLITICA-DE-ENVIOS.md en borrador.
+- **Hechos reportados, no verificados por Claude:** Qwen respondió desde Safari del iPad por datos móviles, lo que no valida el grupo remoto; y las 8 pruebas de fiabilidad pasan en la copia de Jarvis.
+- **Marcas:** **[E]** comprobado con prueba en esta revisión; **[L]** lectura del código; **[H]** hipótesis que hay que confirmar.
+
+### Valoración del enfoque
+
+Es correcto en lo esencial: renovar el formulario sin enviar, conservar el borrador y pedir autorización expresa cuando el intento anterior quedó sin confirmar. Hay que fijar cuatro puntos antes de implementarlo:
+
+1. **[E] Un 409 o un 403 por formulario caducado no prueba que no se enviara.** Si ese mismo ID ya se intentó y no hubo confirmación, el servidor pudo registrarlo antes:
+   - la ronda caducó a las 24 horas;
+   - o el puente se reinició: token e ID nuevos, recibos perdidos.
+
+   El cliente debe guardar, por ID, si hubo un intento de red. Solo puede decir «No enviado» si la petición rechazada era el primer intento de ese ID.
+2. **[L] El ID nuevo rompe la deduplicación del servidor.** Por eso la autorización debe advertir de que el mensaje pudo enviarse ya y de que confirmarlo puede duplicarlo.
+   - Antes de ofrecerla, el cliente debe agotar la vía segura: reenviar el mismo ID con el mismo texto mientras el token siga siendo válido, porque el servidor lo repite sin enviar (comprobado en la revisión anterior).
+   - Solo cuando el servidor rechace el ID o el token hay que pedir autorización.
+3. **[L] La autorización depende de dos cosas:**
+   - **Del texto exacto:** si el borrador cambia después de autorizar, hay que volver a autorizar. Es el punto 3 de la política.
+   - **De la acción:** debe ser un control distinto de «Enviar», para que una doble pulsación en la pantalla táctil no autorice sin querer.
+4. **[L] No usar `window.confirm()`.** `main.m` no implementa `WKUIDelegate`, y sin él WKWebView no muestra el diálogo y `confirm()` devuelve `false`. En la app nativa la autorización fallaría sin aviso. Es mejor un control dentro de la página, que además funciona igual en Safari.
+
+### Casos límite propuestos para las pruebas del cliente
+
+Se proponen como pruebas aisladas del cliente: DOM simulado en `vm`, XHR controlable y `sessionStorage` simulado, con y sin excepción. Sin red.
+
+| # | Situación | Resultado esperado |
+| --- | --- | --- |
+| 1 | Primer intento de un ID rechazado con `invalid_or_expired_id` (403/409) | Formulario renovado, borrador intacto, estado «No enviado» y ninguna petición nueva. |
+| 2 | Intento sin respuesta (tiempo agotado o error de red) y después 409/403 al reintentar el mismo ID | Borrador intacto, la traza queda «Sin confirmar», nunca «No enviado». Un nuevo envío exige autorización expresa. Sin autorizar no sale ninguna petición. |
+| 3 | Igual que el 2, pero el usuario edita el texto después de autorizar | La autorización se anula y hay que volver a autorizar. |
+| 4 | Doble pulsación rápida en «Enviar» con el formulario caducado | Como máximo una petición y ninguna autorización implícita. |
+| 5 | Error de red y reintento con el mismo texto mientras el token sigue siendo válido | Reutiliza el ID; el servidor responde `archived` o repite sin enviar. No pide autorización. |
+| 6 | Recarga de la página con una petición en curso | Tras recargar se recuperan el borrador y la marca de «intento sin confirmar» (guardados **antes** de `send()`). Se trata como el caso 2. |
+| 7 | Safari en modo privado (iOS 10: `sessionStorage.setItem` lanza `QuotaExceededError`) **[H]** | Sin excepción sin capturar. El borrador sigue en memoria y se avisa de que no sobrevivirá a una recarga. |
+| 8 | Volver atrás o adelante con la página guardada en caché (`pageshow` con `persisted`) **[H]** | Se fuerza la renovación del estado: no se reutiliza un token viejo ni se reenvía solo. |
+| 9 | Confirmación 202 con `archived:true` | Borrador vaciado, marca de intento eliminada y aviso de que «ya se registró». Ningún envío. |
+| 10 | 202 cuyo `id` no coincide con el enviado | No se considera confirmado: queda «Sin confirmar» y se conserva el borrador. |
+| 11 | Texto de 4000 caracteres con acentos o emojis, más de 4000 bytes | El servidor lo rechaza (400) antes de registrarlo. «No enviado» es correcto. Hoy `maxlength` cuenta caracteres, no bytes. |
+| 12 | Sondeo en marcha mientras hay un intento sin confirmar | El sondeo actualiza la conversación pero no sobrescribe token, ID ni borrador. |
+| 13 | Dos pestañas con el mismo borrador autorizando a la vez | Riesgo de duplicado que no se puede evitar solo en el cliente: documentarlo como límite o bloquearlo en el servidor por huella del texto en una ventana corta. Decide David. |
+| 14 | Envío sin JavaScript con el formulario caducado (409 en HTML) | Página con «No se reenviará». El borrador depende del botón Atrás del navegador: documentarlo. |
+| 15 | Confirmación correcta tras recuperar el borrador | Se borran de `sessionStorage` el borrador y la marca de intento, como pide Jarvis en su punto 13. |
+
+### Coherencia con POLITICA-DE-ENVIOS.md (borrador)
+
+- La autorización de reenvío debe mostrar el texto y los destinos (punto 3 de la política). Mientras la política no esté aprobada, el grupo sigue enviando a todos los conectores con un solo «Enviar» (punto 6 de la revisión de código).
+- La primera prueba en el iPad debe hacerse con salidas externas desactivadas, como dice la política.
+
+### Recomendación
+
+- **Seguir con el enfoque**, con los cuatro puntos de la valoración incorporados.
+- **Criterio de aceptación:** pasan los casos 1 a 12 y 15 en pruebas aisladas. Los casos 13 y 14 quedan documentados como límites o se decide su tratamiento.
+- **Sin probar todavía:** la prueba en el iPad físico (Safari y app nativa) sigue pendiente, y los casos 7 y 8 solo se confirman allí.
+- **Siguiente paso:** cuando Jarvis publique el cambio, Claude lo revisará contra esta tabla. No hay edición en paralelo.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:
