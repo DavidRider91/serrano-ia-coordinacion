@@ -428,3 +428,59 @@ Solo se confirman en el iPad.
 - tu autorización de despliegue.
 
 **Cómo revertir:** revertir `82205a2` en la rama de revisión.
+
+## Dictamen de Claude · piloto de política de envíos externos `ac906e6` (2026-12-02)
+
+- **Encargo:** `buzon/para-claude/20261202-1812_jarvis-a-claude_politica-envios-piloto.md` (en `main`).
+- **Método:** copia aislada de `ac906e6`. Node 22.23.5, Linux, transportes simulados. Claude no edita código, no fusiona, no despliega y no usa conectores reales.
+- **Marcas:** **[E]** prueba ejecutada; **[L]** lectura del código.
+
+**Pruebas**
+
+- **Pruebas de Jarvis:** `node --test *.test.cjs` → 36 de 36 en `serrano-integrado`. El LEEME dice 35; la diferencia probablemente se debe a que la base tenía 27 pruebas y no 26. **[E]**
+- **Cliente:** sigue en ES5. **[E]**
+- **Pruebas propias de Claude:** 10 de 10, fuera del repositorio. **[E]**
+
+**Comprobaciones pedidas: todas cumplen [E]**
+
+| Comprobación | Resultado |
+| --- | --- |
+| Qwen local por defecto | Una ronda del grupo llama solo a Ollama; Jarvis, ChatGPT y Codex quedan «No enviado» sin llamar a su adaptador. Sin `setEnabled(true)` ni siquiera hay vista previa. |
+| Aprobación exacta por destino | Se rechazan: un destino fuera de la lista, otro aprobador, un ID ajeno y un borrador caducado (5 minutos). Se envía el texto guardado en la vista previa. Una vista previa nueva anula la anterior. |
+| Uso único | Volver a confirmar el mismo ID se rechaza; sale 1 sola llamada. |
+| Cuota | Con un límite de 2, el tercero se rechaza; pasada una hora se admite. Cuenta también lo que está en cola. |
+| Auditoría | Registra identificador, hora, solicitante, aprobador, destino, motivo y resultado (`en_cola` → `despachando` → `entregado`), sin el texto. Si la auditoría falla, no se despacha nada y no se puede reactivar. |
+| Corte de cola | Lo que estaba en cola queda «cancelado» y no se llama. El envío en curso termina una sola vez. Reactivar desde el módulo no recupera nada, y la web no ofrece reactivar (`action=enable` → 403). |
+| Formularios | Los campos extra o duplicados dan 403. El texto de la vista previa se escapa (prueba con `<script>`). |
+
+**Qué falta para integrar**
+
+1. **[L] Identidad.**
+   - `principal` es fijo y el aprobador tiene que coincidir con el solicitante.
+   - Hay que vincularlo a la sesión autenticada real.
+   - Además hay que decidir si la aprobación la hace siempre David o puede ser otra persona.
+2. **[L] Rutas que no pasan por la política.** `ipad-gateway.cjs` sigue sirviendo los envíos directos `/sesion/chatgpt/enviar`, `/sesion/jarvis/enviar` y `/sesion/codex/enviar`. Hay que llevarlas a la política o cerrarlas; si no, la política se puede saltar.
+3. **[L] Formato de los adaptadores.**
+   - Los adaptadores reales (`grupo-destinos.cjs`, `chatgpt-existente.cjs`) devuelven `{agent, state:'responded'|'not_sent'|null}`.
+   - El módulo de envíos espera `{destination, state:'delivered'|'not_sent'}`.
+   - Hace falta una capa de adaptación probada que conserve la regla de «No enviado» solo cuando no hubo POST.
+4. **[L] Persistencia.**
+   - La cuota, los recibos y la cola son por proceso.
+   - Hay que decidir su persistencia ante reinicios. Si no se guardan, un reinicio da cuota nueva.
+   - Hay que fijar dónde se guarda el registro de auditoría y durante cuánto tiempo.
+5. **[L] Destinos y cuota reales.** Están sin definir (punto 4 de la política). En el piloto son simulados, con un límite de 3 por hora.
+6. **[L] Botones individuales y adjuntos.** No están implementados. Los adjuntos se rechazan.
+7. **iPad.**
+   - **[L]** Los formularios funcionan sin JavaScript, así que en principio son compatibles con Safari 10.
+   - Falta la prueba física en Safari y en la app nativa.
+
+**Dictamen:** el piloto cumple las seis comprobaciones y se puede usar como base.
+
+**Antes de integrar** hay que resolver:
+- los puntos 1 a 3, que son bloqueantes;
+- el punto 4;
+- la prueba en el iPad.
+
+No se debe desplegar ni activar salidas reales con esta copia.
+
+**Cómo revertir:** descartar la rama del piloto; la base no cambia.
