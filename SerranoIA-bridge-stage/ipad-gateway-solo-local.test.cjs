@@ -2,7 +2,10 @@
 const assert=require('node:assert/strict');
 const t=require('node:test');
 const {once}=require('node:events');
-const {spawn}=require('node:child_process');
+const {spawn,spawnSync}=require('node:child_process');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
 const {createLocalGateway}=require('./ipad-gateway-solo-local.cjs');
 async function sandbox(test){
  const calls=[];
@@ -64,7 +67,7 @@ t('rechaza otro origen y no admite campos de destino en la ruta local',async tes
  assert.deepEqual(a.calls,[]);
 });
 t('el modo CLI arranca en loopback sin configurar runtime, cola ni trabajadores',async test=>{
- const proc=spawn(process.execPath,['ipad-gateway.cjs','--solo-local'],{cwd:__dirname,env:{},stdio:['ignore','pipe','pipe']});
+ const proc=spawn(process.execPath,['iniciar-solo-local.cjs'],{cwd:__dirname,env:{},stdio:['ignore','pipe','pipe']});
  test.after(()=>proc.kill());
  const url=await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(new Error('No arrancó a tiempo')),5000);
@@ -79,4 +82,27 @@ t('el modo CLI arranca en loopback sin configurar runtime, cola ni trabajadores'
  const worker=await fetch(url+'worker/claim',{method:'POST'});
  assert.equal(worker.status,404);
  // No se invoca el modelo del sistema en el smoke test del ejecutable.
+});
+
+t('un argumento desconocido falla antes de cargar cualquier módulo del gateway',test=>{
+ // Si la protección falla, este preload corta el proceso antes de importar conectores.
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'serrano-cli-'));
+ test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const guard=path.join(dir,'no-runtime.cjs');
+ fs.writeFileSync(guard,`const m=require('node:module'), load=m._load; m._load=function(x,p,...args){
+  if(p&&/[/\\\\](ipad-gateway|iniciar-solo-local)\\.cjs$/.test(p.filename||'')){
+   process.exitCode=99;throw Error('runtime bloqueado por la protección del test: '+x);
+  }
+  return load.call(this,x,p,...args);
+ };`);
+ for(const [file,...args] of [
+  ['ipad-gateway.cjs','--solo_local'],['ipad-gateway.cjs','--','--solo-local'],
+  ['ipad-gateway.cjs','--solo-local','--otro'],['ipad-gateway.cjs','--otro'],
+  ['iniciar-solo-local.cjs','--solo_local'],['iniciar-solo-local.cjs','--solo-local']
+ ]){
+  const run=spawnSync(process.execPath,['--require',guard,file,...args],{cwd:__dirname,env:{},encoding:'utf8',timeout:4000});
+  assert.equal(run.status,2,JSON.stringify({file,args,stderr:run.stderr,error:run.error?.message}));
+  assert.match(run.stderr,/Argumentos no reconocidos|sin argumentos/);
+  assert.equal(run.stdout,'');
+ }
 });

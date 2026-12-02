@@ -1,7 +1,15 @@
-// El modo de revisión no importa ni inicia los conectores del gateway habitual.
-if(require.main===module&&process.argv[2]==='--solo-local'){
- require('./ipad-gateway-solo-local.cjs').start();
- return;
+// Comprueba los argumentos antes de cargar cualquier conector habitual.
+if(require.main===module){
+ const args=process.argv.slice(2);
+ if(args.length){
+  if(args.length===1&&args[0]==='--solo-local'){
+   require('./ipad-gateway-solo-local.cjs').start();
+   return;
+  }
+  process.exitCode=2;
+  console.error('Argumentos no reconocidos. Para pruebas: node iniciar-solo-local.cjs');
+  return;
+ }
 }
 const http=require('node:http');
 const https=require('node:https');
