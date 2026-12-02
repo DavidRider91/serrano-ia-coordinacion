@@ -494,3 +494,5 @@ No se debe desplegar ni activar salidas reales con esta copia.
 - Al comprobar el registro aún no había un envío real de la Sala. Falta confirmar una entrega iniciada por David desde el iPad; no confundir los 63 casos simulados de Claude con esta prueba.
 - Para la siguiente revisión en otra copia: comprobar revocación después de abrir la preparación del conector y antes del POST; medir estados y preservar la cuota y el recibo incierto ante reinicios, sin reenvíos. Code puede revisar código y pruebas, Claude contrastar criterios, Jarvis verifica el equipo. No editar ni arrancar el puente real en paralelo ni abrir otras salidas.
 - Reversión: cerrar primero la autorización externa, restaurar solo los archivos afectados del respaldo comprobado y reiniciar la misma tarea de la pasarela. No subir el respaldo, registros sin revisar ni secretos.
+
+**Cierre verificado de la ventana temporal (2 de diciembre, hora peninsular):** se retiró la autorización y no se registró ningún envío ni intento de la Sala durante el piloto. La prueba en el iPad quedó pendiente, no fallida. No se reabrió. El botón individual conserva su comprobación independiente.
