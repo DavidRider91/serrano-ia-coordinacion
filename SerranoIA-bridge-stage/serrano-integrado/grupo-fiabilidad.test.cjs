@@ -130,8 +130,8 @@ t('una respuesta inesperada posterior al POST queda sin confirmar en los tres de
   Codex:makeCodexAdapter(()=>unexpected(JSON.stringify({nonce}))),
   ChatGPT:makeExistingChatGPTAdapter({handler:unexpected('<main data-availability="abierto"><input type="hidden" id="token" value="'+nonce+'"></main>'),enabled:true})
  };
- const g=createGroup({adapters}),id=newId();
- const view=await g.submit({id,text:'mensaje sintético',approval:true}).done;
+ const id=newId(),signal=new AbortController().signal;
+ const replies=await Promise.all(Object.values(adapters).map(send=>send({id,text:'mensaje sintético',signal})));
  assert.equal(posts,3);
- assert.deepEqual(view.members.slice(1).map(x=>x.state),['unconfirmed','unconfirmed','unconfirmed']);
+ assert.deepEqual(replies.map(x=>x?.state||'unconfirmed'),['unconfirmed','unconfirmed','unconfirmed']);
 });

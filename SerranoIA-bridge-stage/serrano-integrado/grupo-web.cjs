@@ -6,7 +6,7 @@ const groupCss=readFileSync(join(__dirname,'grupo.css'),'utf8');
 const client=readFileSync(join(__dirname,'grupo-cliente.js'));
 const { createGroup, RETRY_WINDOW_MS } = require('./grupo.cjs');
 
-function createGroupPage({ adapters, timeoutMs, now=Date.now } = {}) {
+function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principal } = {}) {
   const group = createGroup({ adapters, timeoutMs, now });
   const messages = new Map();
   const token = randomBytes(32).toString('hex');
@@ -29,7 +29,7 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now } = {}) {
   }
   function trimMessages(){for(const id of messages.keys())if(!group.status(id))messages.delete(id);}
   const labels = { pending: 'Esperando respuesta', unavailable: 'Sin conexión', received: 'Recibido', responded: 'Ha respondido', unconfirmed: 'Entrega sin confirmar', not_sent: 'No enviado' };
-  const names = 'Ollama, Jarvis, ChatGPT y Codex';
+  const names = 'Qwen local por defecto. Los envíos externos se aprueban por separado.';
   function snapshot(){
     trimMessages();
     const rows=[...messages.entries()].slice(-8).map(([id,message])=>({id,message,members:group.status(id).members.map(m=>({...m,label:labels[m.state]}))}));
@@ -42,12 +42,53 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now } = {}) {
       '<label class="grupo-solo-lector" for="message">Mensaje para el grupo</label><textarea id="message" name="text" required maxlength="4000" placeholder="Escribe al grupo…"></textarea>' +
       '<div class="grupo-barra"><p id="grupo-estado" class="grupo-presencia" role="status"></p><button id="grupo-enviar" type="submit">Enviar</button></div></form>';
   }
+  const htmlText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  function externalForm() {
+    if(!external||typeof principal!=='string'||!principal||!external.isEnabled())return '';
+    const options=external.choices().map(d=>'<option value="'+htmlText(d.key)+'">'+htmlText(d.label)+'</option>').join('');
+    if(!options)return '';
+    return '<fieldset><legend>Preparar un envío externo</legend><form method="post" action="'+route+'">'+
+      '<input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="preview">'+
+      '<label>Destino <select name="destination" required>'+options+'</select></label>'+
+      '<label>Texto <textarea name="text" required maxlength="4000"></textarea></label>'+
+      '<button type="submit">Revisar texto y destino</button></form></fieldset>'+
+      '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
+      '<button name="action" value="stop" type="submit">Cortar envíos externos y vaciar cola</button></form>';
+  }
+  function handleExternal(form,res,section){
+    const show=(body,code)=>section(res,'Envíos externos',body+'<p><a href="'+route+'">Volver al grupo</a></p>',code);
+    const action=form.get('action');
+    const fields={preview:['destination','text'],confirm:['approvalId','reason'],status:['approvalId'],stop:[]};
+    if(!external||typeof principal!=='string'||!principal||!Object.hasOwn(fields,action))return show('<p>Solicitud no autorizada.</p>',403);
+    const keys=['token','action',...fields[action]];
+    if(keys.some(k=>form.getAll(k).length!==1)||[...form.keys()].some(k=>!keys.includes(k)))return show('<p>Solicitud no autorizada.</p>',403);
+    const check=id=>'<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
+      '<input type="hidden" name="action" value="status"><input type="hidden" name="approvalId" value="'+htmlText(id)+'">'+
+      '<button type="submit">Consultar entrega sin reenviar</button></form>';
+    try{
+      if(action==='status'){
+        const id=form.get('approvalId'),state=external.status(id,principal);
+        const labels={en_cola:'En cola',despachando:'Entrega sin confirmar',sin_confirmar:'Entrega sin confirmar',no_enviado:'No enviado',entregado:'Entregado',cancelado:'Cancelado antes del envío'};
+        return state?show('<p>'+labels[state]+'</p>'+check(id),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
+      }
+      if(action==='stop'){external.setEnabled(false);return show('<p>Envíos externos cortados. Cola cancelada.</p>',200);}
+      if(action==='confirm'){
+        const id=external.confirm({id:form.get('approvalId'),approver:principal,reason:form.get('reason')});
+        return show('<p>En cola. La entrega aún no está confirmada.</p>'+check(id),202);
+      }
+      const d=external.preview({text:form.get('text'),destination:form.get('destination'),requester:principal});
+      return show('<p>Destino: <strong>'+htmlText(d.label)+'</strong></p><p>Texto exacto:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(d.text)+'</pre><p>Sin adjuntos. Para cambiar el texto o destino, vuelve a preparar el envío.</p>'+
+        '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="confirm">'+
+        '<input type="hidden" name="approvalId" value="'+htmlText(d.id)+'"><label>Motivo breve, sin datos sensibles <input name="reason" required maxlength="120"></label>'+
+        '<button type="submit">Autorizar este texto para este destino</button></form>',200);
+    }catch{return show('<p>No autorizado, caducado o límite alcanzado. No se ha añadido ningún envío nuevo.</p>',409);}
+  }
   function conversation(res, section, escape, roundId) {
     const round = roundId ? group.status(roundId) : null;
     if (roundId && !round) return section(res, 'Grupo trabajo Jarvis', '<p>Envío no disponible. No se reenviará automáticamente.</p><p><a href="' + route + '">Volver al grupo</a></p>', 404);
     const data=snapshot();
     const transcript=data.messages.map(r=>'<article class="grupo-turno"><p class="grupo-tu">'+escape(r.message)+'</p>'+r.members.map(m=>'<div class="grupo-respuesta"><strong class="grupo-nombre">'+escape(m.name)+'</strong><span class="grupo-etiqueta">'+escape(m.label)+'</span>'+(m.text?'<p class="grupo-texto">'+escape(m.text)+'</p>':'')+'</div>').join('')+'</article>').join('');
-    return section(res,'Grupo trabajo Jarvis','<div class="grupo-chat"><h2>Grupo trabajo Jarvis</h2><p class="grupo-miembros">'+names+'</p><div id="grupo-hilo" class="grupo-hilo" aria-label="Conversación">'+(transcript||'<p class="grupo-vacio">Envía un mensaje para empezar la conversación.</p>')+'</div>'+sendForm()+'</div>',200,{groupChat:true,css:groupCss});
+    return section(res,'Grupo trabajo Jarvis','<div class="grupo-chat"><h2>Grupo trabajo Jarvis</h2><p class="grupo-miembros">'+names+'</p><div id="grupo-hilo" class="grupo-hilo" aria-label="Conversación">'+(transcript||'<p class="grupo-vacio">Envía un mensaje para empezar la conversación.</p>')+'</div>'+sendForm()+externalForm()+'</div>',200,{groupChat:true,css:groupCss});
   }
   return async function handle(req, res, section, escape) {
     if(req.method==='GET'&&req.url===route+'/estado')return json(res,200,snapshot());
@@ -67,12 +108,13 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now } = {}) {
         chunks.push(chunk);
       }
       const form = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
-      if (['token','id','text'].some(k => form.getAll(k).length !== 1))
-        return section(res, 'Grupo trabajo Jarvis', '<p>Formulario no autorizado.</p>', 403);
       if(form.get('token')!==token){
         if(req.headers.accept==='application/json')return json(res,403,{code:'invalid_or_expired_id'});
         return section(res,'Grupo trabajo Jarvis','<p>Formulario no autorizado. No se reenviará automáticamente.</p>',403);
       }
+      if(form.has('action'))return handleExternal(form,res,section);
+      if (['token','id','text'].some(k => form.getAll(k).length !== 1) || [...form.keys()].some(k=>!['token','id','text'].includes(k)))
+        return section(res, 'Grupo trabajo Jarvis', '<p>Formulario no autorizado.</p>', 403);
       const text = form.get('text'), requestedId=form.get('id'), expiresAt=expiresFor(requestedId);
       if(expiresAt===null){
         if(req.headers.accept==='application/json')return json(res,409,{code:'invalid_or_expired_id'});

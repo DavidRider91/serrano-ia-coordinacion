@@ -32,6 +32,8 @@ function createGroup({adapters={},timeoutMs=8000,limit=40,maxReceipts=4096,now=D
   receipts.set(id,{digest,expiresAt});
   byId.set(id,record);
   record.done=Promise.all(members.map(async name=>{
+   // Aceptar una ronda nunca autoriza una salida externa.
+   if(name!=='Ollama'){states[name]={state:'not_sent'};return;}
    const adapter=Object.hasOwn(adapters,name)&&adapters[name];
    if(typeof adapter!=='function'){states[name]={state:'unavailable'};return;}
    const abort=new AbortController();
