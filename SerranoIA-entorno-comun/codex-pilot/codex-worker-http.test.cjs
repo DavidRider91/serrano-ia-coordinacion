@@ -1,0 +1,45 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {randomBytes}=require('node:crypto');
+const {openSpool}=require('./codex-spool.cjs');
+const {createWorkerServer}=require('./codex-worker-http.cjs');
+test('worker authenticates, claims once and only returns a completed exact turn',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'serrano-worker-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const key=randomBytes(32),token=randomBytes(32).toString('hex'),threadId='original-test-thread',id=randomBytes(16).toString('hex');
+ let spool=openSpool(dir,key);
+ spool.put(id,'mensaje sintético');
+ let port=0;
+ const wrapper=new Proxy(spool,{get:(_,k)=>(...a)=>spool[k](...a)});
+ const server=createWorkerServer({spool:wrapper,workerToken:token,peer:'127.0.0.1',hostHeader:'worker.test',threadId});
+ t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ port=server.address().port;
+ const post=(p,b={},headers={})=>new Promise((resolve,reject)=>{
+  const payload=Buffer.from(JSON.stringify({threadId,...b}));
+  const q=require('node:http').request({hostname:'127.0.0.1',port,path:'/v1/'+p,method:'POST',headers:{host:'worker.test',authorization:'Bearer '+token,'content-type':'application/json','content-length':payload.length,...headers}},r=>{
+   const chunks=[];r.on('data',c=>chunks.push(c));r.on('end',()=>{try{resolve([r.statusCode,JSON.parse(Buffer.concat(chunks))]);}catch(e){reject(e);}});
+  });
+  q.on('error',reject);q.setTimeout(3000,()=>q.destroy(Error('request timeout')));q.end(payload);
+ });
+ assert.equal((await post('claim',{}, {authorization:'Bearer wrong'}))[0],401);
+ assert.equal((await post('claim',{}, {origin:'https://other.test'}))[0],403);
+ assert.equal((await post('claim',{threadId:'wrong-thread'}))[0],400);
+ assert.equal(spool.get(id).state,'queued');
+ const pairs=await Promise.all([post('claim'),post('claim')]);
+ const claimed=pairs.map(p=>p[1].job).filter(Boolean);
+ assert.equal(claimed.length,1);
+ assert.equal(claimed[0].id,id);assert.equal(claimed[0].threadId,threadId);
+ const lease=claimed[0].lease,turnId='one-turn';
+ assert.equal((await post('receipt',{id,lease,turnId}))[0],200);
+ spool=openSpool(dir,key);
+ assert.equal((await post('claim'))[1].job,null);
+ assert.equal((await post('complete',{id,lease,turnId:'wrong',status:'completed',result:'respuesta'}))[0],409);
+ assert.equal((await post('complete',{id,lease,turnId,status:'failed',result:'respuesta'}))[0],400);
+ const done={id,lease,turnId,status:'completed',result:'respuesta'};
+ assert.equal((await post('complete',done))[0],200);
+ assert.equal((await post('complete',done))[0],200);
+ assert.equal(spool.get(id).value,'respuesta');
+});

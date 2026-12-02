@@ -1,0 +1,9 @@
+# Serrano IA: requisitos de entrega para iPad 4
+
+Aprobados por David, 1 de diciembre de 2026. Cliente iPad de 2012, iOS 10.3.3, ARMv7, Safari/WebKit antiguo. Se aplican al código enviado al navegador, no al Node.js del servidor NiPoGi.
+
+1. Auditar toda ruta cliente: ES5 puro (var, funciones tradicionales, indexOf y XMLHttpRequest); sin let, const, corchetes de plantilla, funciones flecha, includes, Promise ni fetch. CSS sin grid, gap, vh/vw ni variables; usar porcentajes, píxeles y prefijos cuando proceda. Meta apple-mobile-web-app-capable y viewport user-scalable=no. Validar desde el icono de inicio en hardware real.
+2. Mostrar como máximo 40 mensajes en el DOM. Evitar polling solapado: setTimeout recursivo después de complete/error/timeout; pausa al ocultar; añadir reintento con espera acotada. Mantener el scroll manual y desplazar automáticamente si el lector está cerca del final.
+3. Estados de Codex/agente: listo, pensando, ejecutando, completado, error y cancelación. No afirmar cancelación hasta confirmación del trabajador; si no se admite, decirlo y mantener seguimiento. Timeouts y errores legibles y sin secretos. Conservar autenticación y alcance del puente.
+4. Áreas táctiles de al menos 44 x 44 píxeles, separadas. HTML, JS, CSS y endpoints de estado con Cache-Control no-store, no-cache, must-revalidate.
+5. Entregar archivos completos con instrucciones de arranque y pruebas. Preparar copia aislada; no desplegar sobre el servicio actual hasta verificar regresiones y arranque seguro. Diferenciar prueba estática, simulada y en iPad físico; no afirmar producción sin la última. No exponer claves ni activar nuevos gastos.

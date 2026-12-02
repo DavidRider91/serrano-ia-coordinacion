@@ -1,0 +1,26 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {makeServer}=require('./bridge.cjs');
+test('flujo de seguridad y retorno de resultado, sin nube',async(t)=>{
+ const client='c'.repeat(32),worker='w'.repeat(32);let seen=0,clock=100;
+ const s=makeServer({clientToken:client,workerToken:worker,now:()=>clock,ttl:1000,localAnswer:async x=>{seen++;return 'local '+x;}});
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>s.close());
+ const base='http://127.0.0.1:'+s.address().port;
+ const call=async(path,token,body,extra={})=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...extra},body:body?JSON.stringify(body):null});return [r.status,await r.json()];};
+ assert.equal((await call('/jobs',null,{text:'ficticio',confirm:true}))[0],401);
+ assert.equal((await call('/jobs',client,{text:'ficticio',confirm:true},{Origin:'https://example.invalid'}))[0],403);
+ assert.equal((await call('/jobs',client,{text:'ficticio'}))[0],400);
+ assert.deepEqual(await call('/local',client,{text:'hola'}),[200,{answer:'local hola'}]);assert.equal(seen,1);
+ assert.deepEqual(await call('/worker/claim',worker,{}),[200,{job:null}]);
+ const [st,p]=await call('/jobs',client,{text:'encargo ficticio',confirm:true});assert.equal(st,201);
+ assert.equal((await call('/worker/claim',client,{}))[0],401);
+ assert.equal((await call('/jobs/'+p.id,worker))[0],401);
+ assert.equal((await call('/worker/jobs/'+p.id,worker,{state:'done',result:'fuera de orden'}))[0],409);
+ const [a,q]=await call('/worker/claim',worker,{});assert.equal(a,200);assert.deepEqual(q.job,{id:p.id,text:'encargo ficticio'});
+ assert.deepEqual(await call('/worker/claim',worker,{}),[200,{job:null}]);
+ const results=await Promise.all(['resultado ficticio','duplicado'].map(result=>call('/worker/jobs/'+p.id,worker,{state:'done',result})));
+ assert.deepEqual(results.map(r=>r[0]).sort(),[200,409]);
+ const expected=results[0][0]===200?'resultado ficticio':'duplicado';
+ assert.deepEqual(await call('/jobs/'+p.id,client),[200,{id:p.id,state:'done',result:expected}]);
+ clock+=1000;assert.equal((await call('/jobs/'+p.id,client))[0],404);
+});

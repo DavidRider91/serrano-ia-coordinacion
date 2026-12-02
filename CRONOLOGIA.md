@@ -1,0 +1,10 @@
+# Cronología recuperable
+
+Esta cronología separa archivos conservados, resultados observados y pendientes. No se ha localizado el primer commit ni se conoce la primera línea escrita. Las fechas de los respaldos no prueban cuándo nació cada archivo.
+
+- Antes del 30 de noviembre de 2026: interfaz HTML para el iPad conectada por red local a NiPoGi; Qwen corre en Ollama. El objetivo cambió de reutilizar Safari a ofrecer también una app nativa de 32 bits. No se ha recuperado una instantánea completa de ese arranque.
+- 30 de noviembre: dos respaldos parciales recuperados del puente. Se separó la interfaz, el puente y el historial de la posible aplicación nativa. El prototipo nativo WebView debía admitir recarga y errores y conservar el cliente web. Sin compilación, firma ni instalación en iPad verificadas.
+- 30 de noviembre y 1 de diciembre: piloto Codex con correlación por identificador. Se observó una ida y vuelta en una prueba del piloto; otras quedaron pendientes o sin verificación. La vista vectorial se planteó inicialmente como consulta sin envíos. Véanse los informes y requisitos originales incluidos.
+- 1 y 2 de diciembre: Serrano IA 2.0 y grupo. Se sustituyó la vista de acuses por conversación con actualización automática. Las pruebas simuladas no equivalen a cuatro entregas reales de una misma ronda. Tras corregir el bloqueo por mensaje sin acuse, David vio llegar una respuesta nueva de Codex por el iPad; eso no valida por sí solo todos los conectores del grupo.
+- 2 de diciembre: Piper generó audio en NiPoGi y el botón se conectó en la copia de prueba. Queda la reproducción en Safari como comprobación aparte. Qwen se mantiene local, sin sustituir el modelo; el arranque en frío puede quedar bloqueado por RAM y debe distinguirse de un fallo de red.
+- 2 de diciembre: VPS como puente autenticado para Qwen, sin mover el motor ni reemplazar la ruta local. David confirmó una respuesta desde Safari fuera de la red doméstica. En un piloto mTLS separado se aceptó el certificado válido y se rechazaron la ausencia de certificado y la autoridad ajena. No equivale a VPN ni valida el grupo remoto.

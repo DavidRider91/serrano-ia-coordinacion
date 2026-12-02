@@ -1,0 +1,25 @@
+# Evita añadir material local o sensible al preparar propuestas.
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.mobileconfig
+*.log
+*.out
+*.err
+*.zip
+*.exe
+*.bak
+*.sqlite*
+*.onnx
+*.wav
+node_modules/
+remote-private/
+pilot-enrollment*/
+*credentials*
+*known_hosts*
+*_manifest.local.json

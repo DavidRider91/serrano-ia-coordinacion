@@ -1,0 +1,34 @@
+const {test}=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {openWorkspace}=require('./workspace.cjs');
+test('el encargo autorizado cruza el espacio y vuelve al mismo ID, sin perderse al reabrir',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'serrano-queue-'));t.after(()=>fs.rmSync(dir,{recursive:true}));
+ const q=openWorkspace(dir);
+ assert.throws(()=>q.submit({text:'encargo ficticio',approval:false}));
+ const {id}=q.submit({text:'encargo ficticio',approval:true});
+ assert.equal(q.status(id).state,'queued');
+ const worker=openWorkspace(dir);
+ assert.equal(worker.dispatch(id,'Jarvis').text,'encargo ficticio');
+ assert.equal(q.status(id).state,'running');
+ assert.throws(()=>worker.dispatch(id,'Work'));
+ assert.throws(()=>worker.finish(id,'Work','resultado incorrecto'));
+ worker.finish(id,'Jarvis','resultado ficticio');
+ assert.throws(()=>worker.finish(id,'Jarvis','duplicado'));
+ assert.deepEqual(openWorkspace(dir).status(id),{id,state:'done',result:'resultado ficticio'});
+ assert.throws(()=>q.status('../'));
+});
+test('el punto de entrada web coloca un encargo consentido y lee el resultado del mismo ID',async(t)=>{
+ const {makeServer}=require('./bridge.cjs');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'serrano-web-')); t.after(()=>fs.rmSync(dir,{recursive:true}));
+ const clientToken='c'.repeat(48),workerToken='w'.repeat(48);
+ const q=openWorkspace(dir), runner=openWorkspace(dir), answer='Verificación local sin salir del NiPoGi.';
+ const s=makeServer({clientToken,workerToken,workspace:q,localAnswer:async()=>answer});
+ await new Promise((r,j)=>s.once('error',j).listen(0,'127.0.0.1',r));t.after(()=>s.close());
+ const base='http://127.0.0.1:'+s.address().port;
+ const ui=async(route,body)=>{const r=await fetch(base+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+clientToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return [r.status,await r.json()];};
+ assert.deepEqual(await ui('/local',{text:'local ficticio'}),[200,{answer}]); assert.equal(fs.readdirSync(dir).length,0);
+ assert.equal((await ui('/jobs',{text:'prueba sin autorización'}))[0],400); assert.equal(fs.readdirSync(dir).length,0);
+ const [created,job]=await ui('/jobs',{text:'Resume el dato ficticio: 7 + 5.',confirm:true});
+ assert.equal(created,201); assert.equal(runner.dispatch(job.id,'Jarvis').text,'Resume el dato ficticio: 7 + 5.');
+ runner.finish(job.id,'Jarvis','La suma es 12.');
+ assert.deepEqual(await ui('/jobs/'+job.id),[200,{id:job.id,state:'done',result:'La suma es 12.'}]);
+});

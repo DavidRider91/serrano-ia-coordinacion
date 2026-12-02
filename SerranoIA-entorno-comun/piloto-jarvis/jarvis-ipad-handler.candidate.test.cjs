@@ -1,0 +1,27 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const {createHandler}=require('./jarvis-ipad-handler.candidate.cjs');
+test('Serrano IA: autentica el envío, no lo duplica y devuelve la respuesta en la pantalla',async t=>{
+ let sends=0;
+ const server=http.createServer(createHandler({authorized:r=>r.headers.authorization==='fixture',expectedOrigin:'https://ipad.invalid',transport:async p=>{sends++;assert.match(p.post.text,/\nHola$/);return 'Hola, David';}}));
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>server.close());
+ const root='http://127.0.0.1:'+server.address().port+'/sesion/jarvis';
+ const auth={authorization:'fixture'};
+ assert.equal((await fetch(root)).status,403);
+ const html=await (await fetch(root,{headers:auth})).text();
+ const nonce=html.match(/id="jarvis-nonce" type="hidden" value="([a-f0-9]+)"/)[1];
+ const data=new URLSearchParams({nonce,texto:'Hola'});
+ const post=origin=>fetch(root+'/enviar',{method:'POST',headers:{...auth,origin},body:data});
+ assert.equal((await post('https://otro.invalid')).status,403);
+ const x=await post('https://ipad.invalid');
+ assert.equal(x.status,202);
+ const {id}=await x.json();
+ assert.equal((await post('https://ipad.invalid')).status,409);
+ const y=await fetch(root+'/estado/'+id,{headers:auth});
+ assert.match(y.headers.get('cache-control'),/no-store/);
+ assert.equal((await y.json()).answer,'Hola, David');
+ assert.equal(sends,1);
+});

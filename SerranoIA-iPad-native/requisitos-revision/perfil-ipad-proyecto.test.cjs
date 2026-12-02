@@ -1,0 +1,23 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {createHash}=require('node:crypto');
+const gateway=require.resolve('../../SerranoIA-bridge-stage/ipad-gateway.cjs');
+const {authorize}=require(gateway);
+test('Perfil del iPad: sin otras cargas, protegido por equipo y credenciales',()=>{
+  const deployed=fs.readFileSync(gateway,'utf8');
+  const bytes=Buffer.from(deployed.match(/profileBytes=Buffer\.from\('([A-Za-z0-9+/=]+)','base64'\)/)[1],'base64');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),'ec4770a63152c10fbb96bd3abae904d168d73d67a748927cd2e59629bd291fb5');
+  const xml=bytes.toString('utf8');
+  assert.equal((xml.match(/com\.apple\.webClip\.managed/g)||[]).length,1);
+  assert.match(xml,/<key>IsRemovable<\/key>\s*<true\/>/);
+  assert.match(xml,/<key>FullScreen<\/key>\s*<true\/>/);
+  assert.doesNotMatch(xml,/com\.apple\.(vpn\.managed|mdm|security\.)/);
+  const auth='Basic '+Buffer.from('fixture:synthetic').toString('base64');
+  const opt={host:'staging.invalid:12785',ipadIp:'192.0.2.10',passHash:createHash('sha256').update('fixture:synthetic').digest()};
+  const req={method:'GET',url:'/perfil-ipad.mobileconfig',socket:{remoteAddress:opt.ipadIp},headers:{host:opt.host,authorization:auth}};
+  assert.equal(authorize(req,opt),200);
+  assert.equal(authorize({...req,headers:{host:opt.host}},opt),401);
+  assert.equal(authorize({...req,socket:{remoteAddress:'192.0.2.11'}},opt),403);
+});

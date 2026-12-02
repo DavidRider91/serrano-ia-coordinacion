@@ -1,0 +1,56 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Serrano IA · Prueba iPad 4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d31;color:#fff;font:17px Helvetica,Arial,sans-serif}
+header{position:fixed;top:0;left:0;right:0;background:#15304f;padding:8px 12px;z-index:2}h1{font-size:20px;margin:0 0 4px}button{min-width:44px;min-height:44px;padding:0 10px;margin:0 4px 4px 0;color:inherit;background:#203956;border:1px solid #6b8eb2;border-radius:6px;font:inherit}button:disabled{opacity:.55}
+nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-pressed=true]{font-weight:bold;border-bottom-color:#82d8ff}
+main{max-width:760px;margin:96px auto 0;padding:16px}article{min-height:300px;padding:16px;background:#152b47;border:1px solid #42648b;border-radius:12px;opacity:1}article.fade{-webkit-transition:opacity 120ms ease-out;transition:opacity 120ms ease-out}article.dim{opacity:.55}
+svg{width:24px;height:24px;vertical-align:middle;fill:none;stroke:#9fe0ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}textarea{width:100%;min-height:88px;font:inherit;border-radius:8px;padding:10px}small{color:#c3d6e9}
+</style>
+<body><header><h1>Serrano IA · iPad 4</h1><nav aria-label="Agentes"><button id="jarvis">Jarvis</button><button id="chatgpt">ChatGPT</button><button id="codex">Codex</button></nav></header>
+<main><p><small>Prototipo aislado: sin micrófono, conexiones ni envíos reales.</small></p><button id="motion" aria-pressed="true">Fundido: 120 ms</button><button id="outcome" aria-pressed="false">Próximo intento: éxito</button>
+<article id="panel" aria-labelledby="heading"><h2 id="heading"></h2><p id="status" role="status"></p><p id="detail"></p>
+<div id="compose" hidden><label for="draft">Borrador de Codex</label><textarea id="draft"></textarea><button id="send" disabled>Probar envío local</button><button id="retry" hidden>Reintentar</button></div><p id="feedback" aria-live="polite"></p></article></main>
+<script>
+(function(){
+'use strict';
+var get=function(id){return document.getElementById(id);};
+var names={jarvis:'Jarvis',chatgpt:'ChatGPT',codex:'Codex'};
+var labels={jarvis:'Panel de voz',chatgpt:'Panel de chat',pending:'Conexión pendiente',ready:'Conectado (simulado)',error:'No se pudo conectar'};
+var icons={jarvis:'<path d="M9 10V6a3 3 0 0 1 6 0v4a3 3 0 0 1-6 0zm-3-1v1a6 6 0 0 0 12 0V9m-6 7v5m-3 0h6"/>',chatgpt:'<path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10m-10 4h7"/>',pending:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ready:'<path d="m4 12 5 5L20 6"/>',error:'<path d="M12 3 2 21h20L12 3zm0 6v5m0 3v1"/>'};
+var keys=['jarvis','chatgpt','codex'],panel=get('panel'),draft=get('draft');
+var active='jarvis',attempt=0,state='idle',failure=false,animate=true,frame=0,feedback='';
+function render(){
+  var isCodex=active==='codex',key=isCodex?state:active,i;
+  for(i=0;i<keys.length;i++){get(keys[i]).setAttribute('aria-pressed',String(keys[i]===active));}
+  get('heading').textContent=names[active];
+  get('status').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg> '+labels[key];
+  get('detail').textContent=isCodex?'Intento simulado '+attempt+'. Cambiar de panel no reinicia la comprobación.':'Vista de muestra. No transmite datos.';
+  get('compose').hidden=!isCodex;
+  get('retry').hidden=!(isCodex&&state==='error');
+  get('send').disabled=!isCodex||state!=='ready'||!draft.value.replace(/\s/g,'');
+  get('feedback').textContent=isCodex?feedback:'';
+}
+function check(){
+  var id=++attempt,fails=failure;
+  state='pending';feedback='';
+  setTimeout(function(){if(id!==attempt){return;}state=fails?'error':'ready';if(active==='codex'){render();}},950);
+}
+function pick(agent){
+  if(active===agent){return;}
+  active=agent;
+  if(agent==='codex'&&state==='idle'){check();}
+  if(frame){clearTimeout(frame);frame=0;}
+  panel.className=animate?'dim':'';
+  render();
+  if(animate){void panel.offsetWidth;frame=setTimeout(function(){panel.className='fade';frame=0;},0);}
+}
+for(var i=0;i<keys.length;i++){(function(agent){get(agent).onclick=function(){pick(agent);};}(keys[i]));}
+get('motion').onclick=function(){animate=!animate;this.setAttribute('aria-pressed',String(animate));this.textContent=animate?'Fundido: 120 ms':'Sin fundido';if(frame){clearTimeout(frame);frame=0;}panel.className='';};
+get('outcome').onclick=function(){failure=!failure;this.setAttribute('aria-pressed',String(failure));this.textContent=failure?'Próximo intento: fallo':'Próximo intento: éxito';};
+get('retry').onclick=function(){if(active==='codex'&&state==='error'){check();render();}};
+draft.oninput=render;
+get('send').onclick=function(){if(!this.disabled){feedback='Envío simulado. No se ha transmitido el borrador.';render();}};
+render();
+}());
+</script></body></html>

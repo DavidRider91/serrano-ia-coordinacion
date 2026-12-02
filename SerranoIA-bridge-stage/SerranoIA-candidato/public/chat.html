@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>ChatGPT · Serrano IA</title>
+  <link rel="stylesheet" href="/sesion/chatgpt/chat.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a class="back" href="/">&#8249; Serrano IA</a>
+      <h1>ChatGPT</h1>
+      <p class="subtitle">Serrano IA Bot · OpenAI API. Cada consulta envía solo el mensaje nuevo.</p>
+    </header>
+    <div class="statusline"><span id="state" role="status" aria-live="polite">Cargando</span></div>
+    <div id="conversation" role="region" aria-label="Conversación" tabindex="0">
+      <p id="empty">Tus mensajes y las respuestas aparecerán aquí.</p>
+      <ol id="messages" aria-label="Mensajes"></ol>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <form id="composer" data-availability="{{AVAILABILITY}}">
+      <input type="hidden" id="token" value="{{NONCE}}">
+      <label for="prompt">Tu mensaje</label>
+      <textarea id="prompt" rows="3" maxlength="4000" disabled></textarea>
+      <div class="actions">
+        <button id="submit" type="submit" disabled>Enviar</button>
+        <a id="reload" href="/sesion/chatgpt" hidden>Volver a abrir ChatGPT</a>
+      </div>
+    </form>
+    <noscript>Activa JavaScript para consultar el estado y enviar mensajes.</noscript>
+  </main>
+  <script src="/sesion/chatgpt/cliente.js"></script>
+</body>
+</html>

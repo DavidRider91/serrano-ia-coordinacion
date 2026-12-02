@@ -1,0 +1,4 @@
+# Prueba vectorial de estado Codex
+Candidato sin desplegar. La ruta de pruebas solo sirve HTML, JS, CSS y el booleano online; siempre queda detrás de la autorización HTTPS existente. El botón de envío permanece desactivado; no usa historial, cola, tokens ni escrituras hacia Codex. Reiniciar o modificar la instalación estable queda fuera del alcance.
+Verificar: desde SerranoIA-bridge-stage, ejecutar node Prueba-vectorial-iPad4/codex-estado.test.cjs. La prueba usa una señal inyectada: no comprueba una sesión activa. gateway-candidato-no-iniciar.txt muestra el punto de integración y no debe ejecutarse ni copiarse sobre producción.
+La prueba en el iPad con la señal real necesita una instancia aislada y accesible por HTTPS privado con la autorización del iPad, sin reaprovechar el puerto ni la cola de producción.
