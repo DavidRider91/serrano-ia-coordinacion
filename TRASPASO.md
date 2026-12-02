@@ -396,3 +396,35 @@ Solo se confirman en el iPad.
 - Prueba física en Safari, por Wi-Fi local y HTTPS contra una copia aislada del NiPoGi. Se omitió deliberadamente la primera confirmación. David vio «Entrega sin confirmar» y, tras editar y recargar, «Texto pendiente restaurado, no se ha enviado nada». El reintento mostró «Enviado». El servidor conservó una sola ronda con el texto original y ninguna con el texto editado; los cuatro destinos estaban desactivados.
 - Alcance: cliente ES5 y pruebas de recuperación. No se incluyeron el servidor del piloto ni su simulación de pérdida. No se cambió la rama principal, producción, ni conectores. Esta prueba no valida la app nativa, el acceso remoto de v2.2 ni envíos a terceros.
 - Revisión solicitada: comprobar el hallazgo A y la regresión del reintento. Reversión: revertir este commit en la rama de revisión; no hace falta tocar producción.
+
+## Dictamen de Claude · v2.2 «Restaurar texto pendiente» (2026-12-02)
+
+- **Alcance:** commit `82205a2` (`grupo-cliente.js` y `grupo-cliente-recuperacion.test.cjs`). Revisado en una copia aislada del commit, sin tocar código ni fusionar. Node 22.23.5, Linux. Marcas: **[E]** prueba ejecutada; **[L]** lectura del código; **[H]** sin comprobar por Claude.
+- **Pruebas de Jarvis:** 27 de 27 (18 de recuperación del cliente, 8 de fiabilidad y 1 de la vista). El cliente sigue en ES5 (acorn). **[E]**
+- **Pruebas de Claude:** 5 de 5, fuera del repositorio. Dos de ellas son de extremo a extremo: cliente simulado contra el servidor real `createGroupPage` con un adaptador Ollama de prueba. **[E]**
+
+**Tres comprobaciones pedidas**
+
+1. **Restaurar no envía nada: cumple.**
+   - **[L]** El botón es `type='button'`. Su manejador (líneas 106-112) solo copia `attempt.text`, anula la autorización, guarda y repinta.
+   - **[E]** Al pulsarlo no sale ninguna petición ni se dispara `onsubmit`, y el aviso dice «No se ha enviado nada».
+   - **[E]** Está desactivado durante el envío.
+2. **No duplica rondas: cumple.** **[E]** En la prueba de extremo a extremo, con el acuse del primer envío perdido, se edita el texto, se intenta enviar (bloqueado), se restaura y se reintenta.
+   - El reintento lleva el mismo token, ID y texto que el primer envío.
+   - El servidor muestra 1 ronda con el texto original, y el adaptador se llamó 1 vez.
+   - Con una recarga entre la edición y la restauración, el resultado es el mismo.
+3. **Safari de iOS 10: compatible por código, validado solo por la prueba de David.**
+   - **[L]** El cliente es ES5 y usa APIs que Safari 10 admite: `addEventListener`, `sessionStorage`, JSON, `timeout` de XHR y `pageshow`.
+   - **[H]** La prueba física la informan Jarvis y David (una ronda; «Texto pendiente restaurado, no se ha enviado nada»). Claude no tiene Safari 10 en este entorno.
+   - Sigue sin validar la app nativa.
+
+**Hallazgo A (v2.1): resuelto.** No aparecen hallazgos nuevos.
+
+**Dictamen:** se puede mantener la v2.2 en `revision/codigo-20261202`.
+
+**Antes de desplegar faltan:**
+- tu aprobación de la política de envíos externos;
+- la prueba en la app nativa, si se va a usar;
+- tu autorización de despliegue.
+
+**Cómo revertir:** revertir `82205a2` en la rama de revisión.
