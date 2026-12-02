@@ -135,6 +135,69 @@ Node 22.23.5 en Linux, desde la raíz de la copia, sin credenciales. De los 22 a
 - **Pruebas independientes:** Node 24.22.1, nueve pruebas aisladas del grupo y la vista pasan; las tres pruebas nuevas fallan sobre la propuesta anterior. Se comprobó la sintaxis del cliente. Sin mensajes reales, credenciales ni red; falta revisión de la rama y verificación en el iPad físico.
 - **Siguiente paso:** revisar los cambios de esta rama. David decide si se integran. La reversión consiste en no integrar la rama o, si se integra en el futuro, revertir el cambio en el repositorio antes de plantear un despliegue.
 
+## Revisión final del ajuste de Jarvis · Claude · 2 de diciembre de 2026
+
+- **Alcance:** commit `4cfbfee` de `jarvis/fiabilidad-grupo-20261202` frente a `claude/propuesta-grupo-20261202` (`1a0e6a6`). Archivos: `grupo.cjs`, `grupo-web.cjs`, `grupo-destinos.cjs`, `chatgpt-existente.cjs`, `grupo-cliente.js` y `grupo-fiabilidad.test.cjs`. Claude no ha cambiado código: solo esta sección. Sin fusión, despliegue, red ni servicios reales.
+- **Marcas:** **[E]** prueba ejecutada; **[L]** lectura del código.
+
+### Pruebas ejecutadas (Node 22.23.5, Linux, simulaciones)
+
+- **Pruebas del grupo:** `grupo-fiabilidad.test.cjs` pasa 8 de 8, `chat-estilo.test.cjs` 1 de 1 e `ipad-gateway.test.cjs` 2 de 2. Coincide con las nueve pruebas que indica Jarvis. **[E]**
+- **Suite completa:** 18 de 23 archivos sin fallos. Los 5 restantes son los fallos de entorno o de copia ya registrados en la revisión de código y no tocan el grupo. **[E]**
+- **Cliente:** `grupo-cliente.js` sigue cumpliendo ES5 (acorn, `ecmaVersion:5`). **[E]**
+- **Casos límite propios:** 7 simulaciones adicionales, fuera del repositorio (no forman parte de la rama). Las 7 pasan en esta rama; en la propuesta anterior fallan 5 de 7, lo que confirma las objeciones de Jarvis. **[E]**
+  1. Dos POST simultáneos con el mismo ID: un solo despacho.
+  2. Caducidad exacta: un milisegundo antes del vencimiento, el reintento devuelve el estado sin enviar; al vencer, 409 sin enviar.
+  3. Tras reiniciar el proceso, el ID antiguo da 403/409 y no se reenvía.
+  4. Un ID con formato válido y firma falsa da 409 sin envío.
+  5. Un reintento archivado sin JavaScript muestra una página informativa sin envío.
+  6. Clasificación de estados por destino, contando los POST:
+
+     | Caso simulado | POST | Estado |
+     | --- | --- | --- |
+     | Jarvis: la consulta previa falla | 0 | Entrega sin confirmar |
+     | Jarvis: no está listo | 0 | No enviado |
+     | Jarvis: 202 con respuesta ilegible | 1 | Entrega sin confirmar |
+     | Jarvis: 400 | 1 | Entrega sin confirmar |
+     | Codex: estado ilegible | 0 | Entrega sin confirmar |
+     | Codex: 409 (mensaje pendiente) | 1 | Entrega sin confirmar |
+     | ChatGPT: 429 | 1 | Entrega sin confirmar |
+     | ChatGPT: sin token | 0 | No enviado |
+
+  7. Si el plazo se agota antes del POST, el adaptador no envía después y el estado queda «Entrega sin confirmar».
+
+### Resultado frente a lo pedido
+
+- **Reintento archivado o caducado sin duplicar: cumple.** **[E]** El recibo (huella y caducidad) sobrevive a la retirada del historial. El ID va firmado con HMAC y lleva la hora de emisión. La caducidad del recibo y la del ID coinciden, así que no queda un intervalo en el que se pueda reenviar. Tras un reinicio, los formularios antiguos se rechazan.
+- **«No enviado» solo sin intento: cumple.** **[E]** No aparece nunca después de un POST. Si se intentó el envío sin confirmación fiable, el estado es «Entrega sin confirmar». En cuatro casos sin POST también se muestra «Entrega sin confirmar»: es conservador y no incumple el criterio.
+- **Texto de la etiqueta:** lo pedido era «Sin confirmar»; el código muestra «Entrega sin confirmar». El significado es el mismo; cambiar el texto es una decisión de estilo.
+
+### Observaciones (no bloquean la integración en la rama)
+
+1. **[L] El cliente se queda bloqueado tras un formulario caducado o un reinicio.**
+   - Ante `invalid_or_expired_id`, `grupo-cliente.js` deja `uncertain` activo, deja de renovar token e ID y no admite otro texto.
+   - Solo se sale recargando la página, y el borrador no se conserva al recargar (punto 13). El aviso pide copiarlo antes.
+   - No duplica, pero en el iPad es incómodo. Se propone renovar token e ID conservando el borrador y pedir confirmación explícita para enviarlo como mensaje nuevo, avisando de que podría estar ya enviado.
+2. **[L] Los recibos solo viven en memoria.** Tras un reinicio no se puede consultar el estado de un envío anterior; solo se garantiza que no se reenvía. Jarvis lo documenta.
+3. **[L] La deduplicación es solo del grupo.** No garantiza una entrega exactamente una vez en cada destino; Jarvis lo documenta.
+4. **[L] Siguen abiertos:** el punto 6 (un «Enviar» llega a servicios externos sin confirmar cada destino), los puntos 3, 4 y 5 (acuses, cola común de Qwen y plazo de ChatGPT) y la validación en el iPad físico.
+
+### Bloqueos
+
+- Ninguno para la revisión.
+- Para el despliegue: no hay prueba en el iPad físico ni en el NiPoGi, y falta tu decisión sobre el punto 6.
+
+### Recomendación
+
+- **Integrar en la rama de revisión: sí.** Esta rama sustituye a `claude/propuesta-grupo-20261202`, que no debe integrarse sola porque reenvía rondas archivadas y marca «No enviado» después de un POST.
+- **Llevar a `main`:** no, por defecto (punto 15).
+- **Desplegar en el NiPoGi: todavía no.** Antes hace falta:
+  - decidir el punto 6;
+  - corregir o aceptar la observación 1;
+  - probar en el iPad físico con mensajes sintéticos solo a Ollama.
+- **Decide:** David.
+- **Cómo revertir:** no integrar la rama o revertir `4cfbfee`.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:
