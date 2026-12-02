@@ -5,6 +5,7 @@ const {randomBytes} = require('node:crypto');
 const {createConsumptionGuard, isCreditWindowOpen, PROMO_CUTOFF_MS} = require('./consumo.cjs');
 const {failure, validatePrompt, payloadFor, parseResponse, invokeHelper} = require('./responses.cjs');
 
+const GROUP_SEND=Symbol.for('serrano.groupSend');
 const ROOT = '/sesion/chatgpt';
 const PUBLIC = path.join(__dirname,'..','public');
 const MAX_BODY = 24576, TTL = 15 * 60 * 1000, MAX_RECORDS = 128;
@@ -65,8 +66,9 @@ function createChat({readPolicy, stateDir, transport = invokeHelper, now = Date.
     records.set(id, {expires:now()+TTL});
     return id;
   }
-  async function run(job, prompt) {
+  async function run(job, prompt, groupSend) {
     try {
+      if(groupSend&&!groupSend.allowed())throw failure('GROUP_REVOKED');
       const policy = readPolicy();
       const consume = createConsumptionGuard({stateDir, policy, now});
       const result = await consume(async dayEndMs => {
@@ -75,12 +77,15 @@ function createChat({readPolicy, stateDir, transport = invokeHelper, now = Date.
             current.creditValidUntilMs !== policy.creditValidUntilMs || current.maxAttempts !== policy.maxAttempts) throw failure('CREDIT_WINDOW_CLOSED');
         const deadline = Math.min(current.creditValidUntilMs, current.creditVerifiedAtMs+86400000, PROMO_CUTOFF_MS, dayEndMs);
         if (t >= deadline) throw failure('CREDIT_WINDOW_CLOSED');
+        const payload=payloadFor(prompt);
+        if(groupSend&&!groupSend.allowed())throw failure('GROUP_REVOKED');
+        if(groupSend)groupSend.markStarted();
         job.view = {state:'ejecutando'};
-        return parseResponse(await transport(payloadFor(prompt),deadline));
+        return parseResponse(await transport(payload,deadline));
       });
       job.view = {state:'completado', ...result};
     } catch (e) {
-      job.view = {state:'error', message:errorInfo(e)[1]};
+      job.view = e?.code==='GROUP_REVOKED'?{state:'cancelado_antes_envio'}:{state:'error', message:errorInfo(e)[1]};
     } finally {
       job.running = false;
       job.expires = now()+TTL;
@@ -115,7 +120,7 @@ function createChat({readPolicy, stateDir, transport = invokeHelper, now = Date.
       job.running = true;
       job.view = {state:'pensando'};
       reply(res,202,job.view);
-      void run(job,form.prompt);
+      void run(job,form.prompt,req[GROUP_SEND]);
     } catch (e) {
       const [code,message] = errorInfo(e);
       if (!res.headersSent && !res.destroyed) reply(res,code,{state:'error',message});

@@ -2,17 +2,31 @@
 const {randomBytes}=require('node:crypto');
 const HOUR=3600000, TTL=300000, MAX=32;
 const validText=text=>typeof text==='string'&&text.trim()&&Buffer.byteLength(text,'utf8')<=4000&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(text);
-function createExternalSends({destinations, hourlyLimit, audit, now=Date.now, timeoutMs=8000}={}){
- if(!destinations||!Number.isSafeInteger(hourlyLimit)||hourlyLimit<1||hourlyLimit>100||typeof audit!=='function'
+function createExternalSends({destinations, hourlyLimit, audit, journal, now=Date.now, timeoutMs=8000}={}){
+ if(!destinations||!Number.isSafeInteger(hourlyLimit)||hourlyLimit<1||hourlyLimit>100||(journal ? (!Array.isArray(journal.entries)||typeof journal.append!=='function') : typeof audit!=='function')
    ||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)throw Error('Configuración de envíos incompleta.');
  const allowed=new Map(Object.entries(destinations));
  if(allowed.size>8||[...allowed].some(([key,d])=>!/^[a-z0-9-]{1,48}$/.test(key)||typeof d?.label!=='string'||!d.label.trim()||typeof d.send!=='function'))throw Error('Destinos incorrectos.');
  for(const [key,d] of allowed)allowed.set(key,Object.freeze({label:d.label,send:d.send}));
  const drafts=new Map(), reports=new Map(), queue=[], times=[];
- let enabled=false, busy=false, scheduled=false, auditFailure=false;
+ let enabled=false, busy=false, scheduled=false, auditFailure=false, current=null;
+ let locked=false;
+ const usedPermits=new Set();
+ let activePermit=null;
+ function record(entry){if(journal)journal.append(entry);else audit(entry);}
+ if(journal){
+  const time=now();
+  for(const entry of journal.entries){
+   if(entry.control){usedPermits.add(entry.permit||'legacy-v1');continue;}
+   const at=Date.parse(entry.time);
+   if(entry.result==='despachando'&&at>time-HOUR)times.push(at);
+   if(at>time-HOUR)reports.set(entry.id,{owner:entry.requester,result:entry.result==='despachando'?'sin_confirmar':entry.result==='en_cola'?'cancelado':entry.result,expiresAt:at+HOUR});
+  }
+  times.sort((a,b)=>a-b);
+ }
  function emit(item,result,answer){
   try{
-   audit({id:item.id,time:new Date(now()).toISOString(),requester:item.requester,approver:item.approver,
+   record({id:item.id,time:new Date(now()).toISOString(),requester:item.requester,approver:item.approver,
      destination:item.destination,reason:item.reason,result});
    if(reports.size>=1024&&!reports.has(item.id))reports.delete(reports.keys().next().value);
    // La respuesta solo la ve quien aprobó el envío; nunca pasa al registro de auditoría.
@@ -20,18 +34,25 @@ function createExternalSends({destinations, hourlyLimit, audit, now=Date.now, ti
    return true;
   }catch{
    auditFailure=true;
-   if(enabled)stop();
+   if(enabled)stop(false);
    return false;
   }
  }
- function stop(){
+ function stop(persist){
   enabled=false; drafts.clear();
+  if(current&&!current.started)current.ctl.abort();
   const cancelled=queue.splice(0);
+  if(journal&&persist){locked=true;try{record({control:'cut',permit:activePermit||'legacy-v1',time:new Date(now()).toISOString()});}catch{auditFailure=true;}}
   for(const item of cancelled)emit(item,'cancelado');
+  if(persist&&auditFailure)throw Error('Envíos detenidos; registro no disponible.');
  }
- function setEnabled(on){
-  if(on===false){stop();return;}
-  if(on!==true||auditFailure)throw Error('Envíos desactivados.');
+ function setEnabled(on,permit='legacy-v1'){
+  if(on===false){stop(true);return;}
+  if(on!==true||auditFailure||locked||(journal&&(!/^(legacy-v1|[a-f0-9]{48})$/.test(permit)||usedPermits.has(permit))))throw Error('Envíos desactivados.');
+  if(enabled)return;
+  // La habilitación dura solo esta ejecución. Si el proceso cae o no puede
+  // grabar el corte, la marca previa igualmente impide reabrir al reiniciar.
+  if(journal){try{record({control:'armed',permit,time:new Date(now()).toISOString()});activePermit=permit;}catch{auditFailure=true;throw Error('Registro no disponible.');}}
   enabled=true;
  }
  function trim(time){
@@ -67,18 +88,21 @@ function createExternalSends({destinations, hourlyLimit, audit, now=Date.now, ti
   else if(emit(item,'despachando')){
    times.push(time);
    busy=true;
-   const ctl=new AbortController();
+   const ctl=new AbortController(), flight={ctl,started:false};
+   current=flight;
+   const canStart=()=>enabled&&!auditFailure&&!ctl.signal.aborted&&now()<item.expiresAt;
+   const markStarted=()=>{flight.started=true;};
    let timer,result='sin_confirmar',answer;
    try{
     const reply=await Promise.race([
-     allowed.get(item.destination).send({id:item.id,text:item.text,signal:ctl.signal}),
+     allowed.get(item.destination).send({id:item.id,text:item.text,signal:ctl.signal,canStart,markStarted}),
      new Promise(resolve=>{timer=setTimeout(()=>{ctl.abort();resolve(null);},timeoutMs);})
     ]);
     if(reply?.id===item.id&&reply.destination===item.destination){
      if(reply.state==='delivered'){result='entregado';if(typeof reply.text==='string'&&reply.text.trim()&&Buffer.byteLength(reply.text,'utf8')<=12000)answer=reply.text;}
      if(reply.state==='not_sent')result='no_enviado';
     }
-   }catch{}finally{clearTimeout(timer);busy=false;}
+   }catch{}finally{clearTimeout(timer);current=null;busy=false;}
    emit(item,result,answer);
   }
   if(enabled&&queue.length&&!scheduled){scheduled=true;setImmediate(dispatch);}

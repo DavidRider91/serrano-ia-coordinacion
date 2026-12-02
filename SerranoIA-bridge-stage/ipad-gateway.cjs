@@ -117,16 +117,18 @@ async function start(){
  // ChatGPT desde el grupo: solo envíos aprobados uno a uno (texto exacto, destino y motivo),
  // con registro, límite por hora y corte. Requiere grupo-autorizacion.json además del crédito del botón individual.
  const botDir=path.join(process.env.LOCALAPPDATA||'','SerranoIA-OpenAI-Bot');
- const {readGroupAuthorization,makeChatGPTDestination}=require('./serrano-integrado/chatgpt-existente.cjs');
- const groupChatGPTAllowed=()=>readGroupAuthorization(path.join(botDir,'grupo-autorizacion.json'));
+ const {readGroupPermit,makeChatGPTDestination}=require('./serrano-integrado/chatgpt-existente.cjs');
+ const groupPermitPath=path.join(botDir,'grupo-autorizacion.json');
+ const bootGroupPermit=readGroupPermit(groupPermitPath);
+ const groupChatGPTAllowed=()=>bootGroupPermit!==null&&readGroupPermit(groupPermitPath)===bootGroupPermit;
  let groupExternal;
  try{
   groupExternal=require('./serrano-integrado/envios-externos.cjs').createExternalSends({
    destinations:{chatgpt:makeChatGPTDestination({handler:require('./SerranoIA-candidato/lib/chatgpt.cjs').handle,groupAllowed:groupChatGPTAllowed})},
    hourlyLimit:5,timeoutMs:60000,
-   audit:entry=>fs.appendFileSync(path.join(botDir,'auditoria-grupo.jsonl'),JSON.stringify(entry)+'\n',{mode:0o600})
+   journal:require('./serrano-integrado/registro-envios.cjs').openSendJournal(path.join(botDir,'auditoria-grupo.jsonl'))
   });
-  if(groupChatGPTAllowed())groupExternal.setEnabled(true);
+  if(groupChatGPTAllowed()){try{groupExternal.setEnabled(true,bootGroupPermit);}catch{console.error('Sala: autorización cerrada; se conservan los recibos.');}}
  }catch{groupExternal=undefined;console.error('Envíos externos del grupo no disponibles; el grupo sigue solo con Qwen.');}
  try{historyServer=await require('./serrano-integrado/history-chat.cjs').listenHistory({groupLocalOllama:true,groupAdapters:{Jarvis:makeJarvisAdapter(()=>jarvisHandler),Codex:makeCodexAdapter(()=>direct?.page)},makeOllamaAudio,voiceSettings,groupChatGPTHandler:require('./SerranoIA-candidato/lib/chatgpt.cjs').handle,groupChatGPTAllowed,groupExternal,groupPrincipal:'ipad',chatgptState:()=>{try{const p=path.join(process.env.LOCALAPPDATA,'SerranoIA-OpenAI-Bot','policy.json');const state=JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));return require('./SerranoIA-candidato/lib/consumo.cjs').isCreditWindowOpen(state)?'Disponible':'Saldo pendiente';}catch{return 'Sin activar';}},jarvisState:()=>jarvisHandler?'Disponible':'Pendiente',codexState:()=>direct?.isOnline()?'Online':'Desconectado',history:require('./history.cjs').windowsHistory(),key:historyKey});}catch{console.error('Historial cifrado no disponible. Se mantiene el chat local sin archivo.');}
 

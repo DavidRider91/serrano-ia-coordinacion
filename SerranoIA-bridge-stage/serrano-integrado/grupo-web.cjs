@@ -44,16 +44,20 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
   }
   const htmlText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   function externalForm() {
-    if(!external||typeof principal!=='string'||!principal||!external.isEnabled())return '';
+    if(!external||typeof principal!=='string'||!principal)return '';
+    const lookup='<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
+      '<input type="hidden" name="action" value="status"><label>Recibo <input name="approvalId" maxlength="48" required></label>'+
+      '<button type="submit">Consultar entrega sin reenviar</button></form>';
+    if(!external.isEnabled())return lookup;
     const options=external.choices().map(d=>'<option value="'+htmlText(d.key)+'">'+htmlText(d.label)+'</option>').join('');
-    if(!options)return '';
+    if(!options)return lookup;
     return '<fieldset><legend>Preparar un envío externo</legend><form method="post" action="'+route+'">'+
       '<input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="preview">'+
       '<label>Destino <select name="destination" required>'+options+'</select></label>'+
       '<label>Texto <textarea name="text" required maxlength="4000"></textarea></label>'+
       '<button type="submit">Revisar texto y destino</button></form></fieldset>'+
       '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
-      '<button name="action" value="stop" type="submit">Cortar envíos externos y vaciar cola</button></form>';
+      '<button name="action" value="stop" type="submit">Cortar envíos externos y vaciar cola</button></form>'+lookup;
   }
   function handleExternal(form,res,section){
     const show=(body,code)=>section(res,'Envíos externos',body+'<p><a href="'+route+'">Volver al grupo</a></p>',code);
@@ -62,12 +66,14 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     if(!external||typeof principal!=='string'||!principal||!Object.hasOwn(fields,action))return show('<p>Solicitud no autorizada.</p>',403);
     const keys=['token','action',...fields[action]];
     if(keys.some(k=>form.getAll(k).length!==1)||[...form.keys()].some(k=>!keys.includes(k)))return show('<p>Solicitud no autorizada.</p>',403);
-    const check=id=>'<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
+    const check=id=>'<p>Recibo: <code>'+htmlText(id)+'</code></p><form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
       '<input type="hidden" name="action" value="status"><input type="hidden" name="approvalId" value="'+htmlText(id)+'">'+
       '<button type="submit">Consultar entrega sin reenviar</button></form>';
     try{
       if(action==='status'){
-        const id=form.get('approvalId'),state=external.status(id,principal);
+        const id=form.get('approvalId');
+        if(!/^[a-f0-9]{48}$/.test(id))return show('<p>Recibo inválido.</p>',403);
+        const state=external.status(id,principal);
         const labels={en_cola:'En cola',despachando:'Entrega sin confirmar',sin_confirmar:'Entrega sin confirmar',no_enviado:'No enviado',entregado:'Entregado',cancelado:'Cancelado antes del envío'};
         const answer=typeof external.answer==='function'?external.answer(id,principal):null;
         return state?show('<p>'+labels[state]+'</p>'+(answer?'<p>Respuesta:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(answer)+'</pre>':'')+check(id),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
