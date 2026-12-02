@@ -64,7 +64,7 @@ t('Jarvis sin manejador y ChatGPT cerrado tampoco envían nada',async()=>{
  assert.equal((await makeJarvisAdapter(()=>null)({id,text:'x',signal})).state,'not_sent');
  let posts=0;
  const closed=async(req,res)=>{if(req.method==='POST')posts++;res.writeHead(200);res.end('<main data-availability="cerrado"></main>');};
- assert.equal((await makeExistingChatGPTAdapter({handler:closed,enabled:true})({id,text:'x',signal})).state,'not_sent');
+ assert.equal((await makeExistingChatGPTAdapter({handler:closed,enabled:true,groupAllowed:()=>true})({id,text:'x',signal})).state,'not_sent');
  assert.equal(posts,0);
 });
 
@@ -128,7 +128,7 @@ t('una respuesta inesperada posterior al POST queda sin confirmar en los tres de
  const adapters={
   Jarvis:makeJarvisAdapter(()=>unexpected('<main data-ready="1"><input name="nonce" value="'+nonce+'"></main>')),
   Codex:makeCodexAdapter(()=>unexpected(JSON.stringify({nonce}))),
-  ChatGPT:makeExistingChatGPTAdapter({handler:unexpected('<main data-availability="abierto"><input type="hidden" id="token" value="'+nonce+'"></main>'),enabled:true})
+  ChatGPT:makeExistingChatGPTAdapter({handler:unexpected('<main data-availability="abierto"><input type="hidden" id="token" value="'+nonce+'"></main>'),enabled:true,groupAllowed:()=>true})
  };
  const id=newId(),signal=new AbortController().signal;
  const replies=await Promise.all(Object.values(adapters).map(send=>send({id,text:'mensaje sintético',signal})));

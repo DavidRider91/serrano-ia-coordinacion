@@ -10,12 +10,17 @@ async function call(handler,method,url,data){
  await handler(req,res);
  return {status,body};
 }
-function makeExistingChatGPTAdapter({handler,enabled=false,pollMs=1000,maxPoll=90}={}){
+// groupAllowed es la autorización del grupo, distinta de la del botón individual.
+// Se consulta en cada envío; sin ella, el crédito abierto del botón individual no basta.
+function makeExistingChatGPTAdapter({handler,enabled=false,groupAllowed=()=>false,pollMs=1000,maxPoll=90}={}){
  if(!enabled)return undefined;
  if(typeof handler!=='function')throw TypeError('Se requiere el manejador del ChatGPT existente.');
  return async function existingChatGPT({id,text,signal}){
   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||typeof text!=='string'||!signal||signal.aborted)return null;
   const notSent={id,agent:'ChatGPT',state:'not_sent'};
+  let allowed=false;
+  try{allowed=typeof groupAllowed==='function'&&groupAllowed()===true;}catch{allowed=false;}
+  if(!allowed)return notSent;
   const page=await call(handler,'GET',ROOT);
   if(page.status!==200||!page.body.includes('data-availability="abierto"')||signal.aborted)return notSent;
   const token=/<input type="hidden" id="token" value="([a-f0-9]{48})">/.exec(page.body)?.[1];
@@ -34,4 +39,14 @@ function makeExistingChatGPTAdapter({handler,enabled=false,pollMs=1000,maxPoll=9
   return null;
  };
 }
-module.exports={makeExistingChatGPTAdapter};
+// Autorización del grupo en archivo propio, nunca en policy.json del botón individual.
+// Solo vale el contenido exacto {"version":1,"grupoChatGPT":true}; cualquier otro estado cierra.
+function readGroupAuthorization(file){
+ try{
+  const fs=require('node:fs');
+  if(fs.statSync(file).size>256)return false;
+  const v=JSON.parse(fs.readFileSync(file,'utf8').replace(/^﻿/,''));
+  return !!v&&!Array.isArray(v)&&Object.keys(v).length===2&&v.version===1&&v.grupoChatGPT===true;
+ }catch{return false;}
+}
+module.exports={makeExistingChatGPTAdapter,readGroupAuthorization};
