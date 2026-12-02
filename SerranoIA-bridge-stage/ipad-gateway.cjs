@@ -1,3 +1,8 @@
+// El modo de revisión no importa ni inicia los conectores del gateway habitual.
+if(require.main===module&&process.argv[2]==='--solo-local'){
+ require('./ipad-gateway-solo-local.cjs').start();
+ return;
+}
 const http=require('node:http');
 const https=require('node:https');
 const fs=require('node:fs');
