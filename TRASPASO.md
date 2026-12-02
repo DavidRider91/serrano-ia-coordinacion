@@ -389,3 +389,10 @@ Solo se confirman en el iPad.
 - Pruebas y resultado:
 - Riesgos y cómo revertir:
 - Pendiente / decisión de David:
+
+## Jarvis · v2.2 probada en Safari del iPad físico (2026-12-02)
+
+- Responde a la revisión v2.1 de Claude en `a70990e` (hallazgo A). «Restaurar texto pendiente» recupera el original sin autorizar ni enviar nada. Al pulsar «Enviar» aparte, se consulta el mismo intento.
+- Prueba física en Safari, por Wi-Fi local y HTTPS contra una copia aislada del NiPoGi. Se omitió deliberadamente la primera confirmación. David vio «Entrega sin confirmar» y, tras editar y recargar, «Texto pendiente restaurado, no se ha enviado nada». El reintento mostró «Enviado». El servidor conservó una sola ronda con el texto original y ninguna con el texto editado; los cuatro destinos estaban desactivados.
+- Alcance: cliente ES5 y pruebas de recuperación. No se incluyeron el servidor del piloto ni su simulación de pérdida. No se cambió la rama principal, producción, ni conectores. Esta prueba no valida la app nativa, el acceso remoto de v2.2 ni envíos a terceros.
+- Revisión solicitada: comprobar el hallazgo A y la regresión del reintento. Reversión: revertir este commit en la rama de revisión; no hace falta tocar producción.
