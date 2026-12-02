@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serrano Buzón</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#15181d;--card:#fff;--line:#d5d9e0;--acc:#1f5fbf;--muted:#5b6472}
+@media (prefers-color-scheme:dark){:root{--bg:#11151b;--fg:#eef1f5;--card:#1a2029;--line:#2e3744;--acc:#6aa5ff;--muted:#9aa5b4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+.grid{display:flex;flex-wrap:wrap;margin:0 -6px}
+.grid label{flex:1 1 160px;margin:0 6px 10px}
+label{display:block;font-size:13px;color:var(--muted)}
+input,select,textarea{width:100%;margin-top:4px;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);font:inherit}
+textarea{min-height:260px;resize:vertical}
+.row{margin-top:12px}
+button{min-height:44px;padding:8px 16px;margin:4px 6px 0 0;border:0;border-radius:6px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+#estado{color:var(--muted);min-height:22px;margin-top:8px}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Serrano Buzón</h1>
+<div class="grid">
+<label>De<select id="de"><option>David</option><option>Claude</option><option>Jarvis</option></select></label>
+<label>Para<select id="para"><option>Claude</option><option>Jarvis</option><option>David</option></select></label>
+<label>Tipo<select id="tipo"><option>encargo</option><option>respuesta</option><option>revision</option><option>aviso</option></select></label>
+</div>
+<div class="grid">
+<label>Asunto<input id="asunto" maxlength="60" placeholder="p. ej. revisar v2.1"></label>
+<label>Rama<input id="rama" value="revision/codigo-20261202"></label>
+</div>
+<label class="row">Texto<textarea id="texto" placeholder="Escribe o pega aquí la instrucción. Breve: qué, dónde y qué no hacer."></textarea></label>
+<div class="row">
+<button id="guardar">Guardar .md</button>
+<button id="copiar" class="sec">Copiar texto</button>
+<button id="limpiar" class="sec">Limpiar</button>
+</div>
+<p id="estado" role="status"></p>
+<p><small>Guarda el archivo en <code>buzon/para-&lt;destinatario&gt;/</code> del repositorio y súbelo a GitHub. El borrador se conserva en este navegador hasta pulsar «Limpiar».</small></p>
+</main>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var campos=['de','para','tipo','asunto','rama','texto'], clave='serrano-buzon-borrador';
+  function aviso(t){$('estado').textContent=t;}
+  function leer(){try{var d=JSON.parse(localStorage.getItem(clave)||'{}');campos.forEach(function(c){if(typeof d[c]==='string')$(c).value=d[c];});}catch(e){}}
+  function guardarBorrador(){try{var d={};campos.forEach(function(c){d[c]=$(c).value;});localStorage.setItem(clave,JSON.stringify(d));}catch(e){}}
+  function dos(n){return (n<10?'0':'')+n;}
+  function slug(s){return (s||'mensaje').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'mensaje';}
+  function componer(){
+    var f=new Date(), fecha=f.getFullYear()+'-'+dos(f.getMonth()+1)+'-'+dos(f.getDate())+' '+dos(f.getHours())+':'+dos(f.getMinutes());
+    var md='---\nde: '+$('de').value+'\npara: '+$('para').value+'\ntipo: '+$('tipo').value+'\nfecha: '+fecha+'\nrama: '+$('rama').value.trim()+'\nasunto: '+$('asunto').value.trim()+'\n---\n\n'+$('texto').value.replace(/\s+$/,'')+'\n';
+    var nombre=f.getFullYear()+dos(f.getMonth()+1)+dos(f.getDate())+'-'+dos(f.getHours())+dos(f.getMinutes())+'_'+$('de').value.toLowerCase()+'-a-'+$('para').value.toLowerCase()+'_'+slug($('asunto').value)+'.md';
+    return {md:md,nombre:nombre};
+  }
+  $('guardar').onclick=function(){
+    if(!$('texto').value.trim()){aviso('Escribe el texto antes de guardar.');return;}
+    var r=componer(), blob=new Blob([r.md],{type:'text/markdown;charset=utf-8'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=r.nombre;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+    aviso('Guardado: '+r.nombre+' → súbelo a buzon/para-'+$('para').value.toLowerCase()+'/');
+  };
+  $('copiar').onclick=function(){
+    var r=componer();
+    if(navigator.clipboard){navigator.clipboard.writeText(r.md).then(function(){aviso('Copiado al portapapeles.');},function(){aviso('No se pudo copiar.');});}
+    else aviso('Este navegador no permite copiar automáticamente.');
+  };
+  $('limpiar').onclick=function(){$('texto').value='';$('asunto').value='';guardarBorrador();aviso('Borrador limpio.');};
+  campos.forEach(function(c){$(c).addEventListener('input',guardarBorrador);$(c).addEventListener('change',guardarBorrador);});
+  leer();
+})();
+</script>
+</body>
+</html>
