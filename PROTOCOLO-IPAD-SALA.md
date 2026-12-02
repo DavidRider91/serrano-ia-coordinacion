@@ -1,0 +1,14 @@
+# Prueba supervisada de la Sala en el iPad y vuelta atrás
+Preparado por Jarvis el 2 de diciembre de 2026. **No ejecutado; no autoriza despliegue.**
+
+1. Entrada: dictamen de Code sobre `a0906d408905535a1f54d7a20cb4fb1a6ae8026f` (o sucesor acordado), autorización concreta de David y prueba con la salida cerrada: Qwen local, formulario de aprobación y botón individual independientes. Identificar el SHA del paquete a probar y disponer de una copia verificada de los archivos afectados y del estado previo de la tarea. Anotar cómo comprobar integridad y restauración en el registro privado de la intervención.
+2. En la copia separada del NiPoGi, desde Safari del iPad en casa, mostrar el SHA o versión sin credenciales. Mantener el puente habitual intacto. Antes de abrir cualquier salida, comprobar que el botón de corte existe, que los otros destinos están fuera de la lista y que una ronda normal solo llama a Qwen.
+3. Solo si David autoriza el piloto: una ventana corta, un único destino externo (ChatGPT), un mensaje ficticio («Responde solo OK») y aprobación manual del texto, destino y motivo. Consultar el recibo, no volver a enviar. Cruzar la respuesta y el recibo con la auditoría sin texto: un intento, ninguna salida a terceros.
+4. Si queda «Entrega sin confirmar», conservar el identificador, no repetir y dar la prueba por no concluyente. Si hay una salida no prevista, cortar y retirar el permiso temporal. Si el corte no se puede verificar, detener solo la copia de prueba; no tocar el puente habitual.
+5. Cierre: cortar, retirar el permiso temporal y reiniciar solo la copia. Confirmar que no reaparece la opción de enviar, que el recibo anterior es consultable dentro de su vigencia, que consultar no dispara un envío y que Qwen sigue disponible. Verificar por auditoría que no hubo una segunda salida. La prueba de caída con una respuesta incierta se realiza con transporte simulado, sin un segundo envío real. No se toca la app nativa; queda una verificación posterior.
+6. Vuelta atrás: detener la copia, dejar revocada la autorización, preservar recibos y auditoría y restaurar solo los archivos del candidato si se habían sustituido en esa copia. Verificar hashes y la portada habitual por lectura, sin restaurar con el permiso abierto ni borrar el registro para reactivar. Si no se puede garantizar el aislamiento, dejar la copia detenida.
+
+Registrar SHA, Safari/iPad, recuento y estados, quién lo comprobó y qué queda pendiente. No incluir contraseñas, certificados, contenido real ni direcciones privadas.
+
+## Arranque de pruebas sin salida
+En la rama separada, usar `node iniciar-solo-local.cjs` desde `SerranoIA-bridge-stage`. Abre solo una escucha en loopback con puerto efímero. `node ipad-gateway.cjs --solo-local` sigue admitido por compatibilidad y cualquier argumento distinto se rechaza antes de cargar el puente habitual. El comando aislado no sustituye al piloto supervisado del iPad descrito arriba.
