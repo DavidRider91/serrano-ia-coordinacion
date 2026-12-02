@@ -121,6 +121,16 @@ async function reserve(dir, policy, time) {
     // La falta de correspondencia entre índice y reservas impide cualquier envío posterior.
     await writeIndex(dir, 'r+', records.length + 1);
   });
+  return {file:reservationName(time,slot), previousCount:records.length};
+}
+
+// Solo bajo el mismo bloqueo y si el llamador confirma que no invocó el
+// transporte. Una interrupción parcial deja el índice inconsistente y cierra.
+async function releaseUnused(dir,reservation){
+  await localIO(async()=>{
+    await fs.unlink(path.join(dir,reservation.file));
+    await writeIndex(dir,'r+',reservation.previousCount);
+  });
 }
 
 function createConsumptionGuard({ stateDir, policy, now = Date.now } = {}) {
@@ -135,12 +145,19 @@ function createConsumptionGuard({ stateDir, policy, now = Date.now } = {}) {
     try {
       const time = now();
       checkWindow(approval, time);
-      await reserve(stateDir, approval, time);
+      const reservation=await reserve(stateDir, approval, time);
       const dispatchTime = now();
       checkWindow(approval, dispatchTime);
       if (dispatchTime < time || utcDay(dispatchTime) !== utcDay(time)) throw failure('CREDIT_WINDOW_CLOSED');
       const dayEndMs = (Math.floor(time / DAY_MS) + 1) * DAY_MS;
-      return await send(dayEndMs);
+      const unused=Symbol('reserva sin transporte');
+      const decline=()=>{throw unused;};
+      try{return await send(dayEndMs,decline);}
+      catch(error){
+        if(error!==unused)throw error;
+        await releaseUnused(stateDir,reservation);
+        throw failure('GROUP_REVOKED');
+      }
     } finally {
       // Si el proceso termina durante el envío, permanece el bloqueo para revisión manual.
       await localIO(() => fs.rmdir(lockPath));

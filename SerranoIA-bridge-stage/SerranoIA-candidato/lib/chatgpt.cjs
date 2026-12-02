@@ -71,14 +71,14 @@ function createChat({readPolicy, stateDir, transport = invokeHelper, now = Date.
       if(groupSend&&!groupSend.allowed())throw failure('GROUP_REVOKED');
       const policy = readPolicy();
       const consume = createConsumptionGuard({stateDir, policy, now});
-      const result = await consume(async dayEndMs => {
+      const result = await consume(async (dayEndMs,decline) => {
         const current = readPolicy(), t = now();
         if (!isCreditWindowOpen(current,t) || current.creditVerifiedAtMs !== policy.creditVerifiedAtMs ||
             current.creditValidUntilMs !== policy.creditValidUntilMs || current.maxAttempts !== policy.maxAttempts) throw failure('CREDIT_WINDOW_CLOSED');
         const deadline = Math.min(current.creditValidUntilMs, current.creditVerifiedAtMs+86400000, PROMO_CUTOFF_MS, dayEndMs);
         if (t >= deadline) throw failure('CREDIT_WINDOW_CLOSED');
         const payload=payloadFor(prompt);
-        if(groupSend&&!groupSend.allowed())throw failure('GROUP_REVOKED');
+        if(groupSend&&!groupSend.allowed())return decline();
         if(groupSend)groupSend.markStarted();
         job.view = {state:'ejecutando'};
         return parseResponse(await transport(payload,deadline));

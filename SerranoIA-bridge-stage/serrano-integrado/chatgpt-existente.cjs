@@ -26,7 +26,8 @@ function makeExistingChatGPTAdapter({handler,enabled=false,groupAllowed=()=>fals
   if(page.status!==200||!page.body.includes('data-availability="abierto"')||signal.aborted)return notSent;
   const token=/<input type="hidden" id="token" value="([a-f0-9]{48})">/.exec(page.body)?.[1];
   if(!token||!allowed())return notSent;
-  const accepted=await call(handler,'POST',ROOT+'/enviar',{token,prompt:text},{allowed,markStarted});
+  let started=false;
+  const accepted=await call(handler,'POST',ROOT+'/enviar',{token,prompt:text},{allowed,markStarted:()=>{started=true;markStarted();}});
   if(accepted.status!==202)return null; // Un POST intentado no permite afirmar que no se envió.
   for(let i=0;i<maxPoll;i++){
    const lookup=await call(handler,'GET',ROOT+'/estado/'+token);
@@ -36,8 +37,10 @@ function makeExistingChatGPTAdapter({handler,enabled=false,groupAllowed=()=>fals
    if(state?.state==='cancelado_antes_envio')return notSent;
    if(state?.state==='error')return null;
    if(!['pensando','ejecutando'].includes(state?.state))return null;
-   if(signal.aborted)return null;
-   if(i+1<maxPoll)await sleep(pollMs,undefined,{signal});
+   if(signal.aborted&&started)return null;
+   // Tras un corte durante la preparación, esperar el acuse explícito de
+   // cancelación antes de mostrar «No enviado»; no equivale a reenviar.
+   if(i+1<maxPoll)await sleep(pollMs);
   }
   return null;
  };
