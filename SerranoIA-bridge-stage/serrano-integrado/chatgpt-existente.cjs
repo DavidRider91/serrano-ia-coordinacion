@@ -21,7 +21,7 @@ function makeExistingChatGPTAdapter({handler,enabled=false,pollMs=1000,maxPoll=9
   const token=/<input type="hidden" id="token" value="([a-f0-9]{48})">/.exec(page.body)?.[1];
   if(!token)return notSent;
   const accepted=await call(handler,'POST',ROOT+'/enviar',{token,prompt:text});
-  if(accepted.status!==202)return notSent;
+  if(accepted.status!==202)return null; // Un POST intentado no permite afirmar que no se envió.
   for(let i=0;i<maxPoll&&!signal.aborted;i++){
    const lookup=await call(handler,'GET',ROOT+'/estado/'+token);
    if(lookup.status!==200)return null;

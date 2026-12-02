@@ -34,10 +34,11 @@ t('la vista del grupo no falla cuando se libera una ronda antigua',async()=>{
  const page=createGroupPage({adapters:{Ollama:ollamaOk},timeoutMs:1000});
  const {Readable}=require('node:stream');
  const call=async(method,url,body)=>{const req=Object.assign(Readable.from(body?[Buffer.from(body)]:[]),{method,url,headers:body?{'content-type':'application/x-www-form-urlencoded',accept:'application/json'}:{}});const out={};await page(req,{writeHead(c){out.status=c;},end(x){out.body=String(x||'');}},(r,ti,html,code)=>{r.writeHead(code||200);r.end(html);},String);return out;};
- const token=JSON.parse((await call('GET','/grupo-jarvis/estado')).body).token;
+ let {token,id}=JSON.parse((await call('GET','/grupo-jarvis/estado')).body);
  for(let n=0;n<42;n++){
-  const r=await call('POST','/grupo-jarvis',new URLSearchParams({token,id:newId(),text:'m'+n}).toString());
+  const r=await call('POST','/grupo-jarvis',new URLSearchParams({token,id,text:'m'+n}).toString());
   assert.equal(r.status,202,'envío '+(n+1));
+  id=JSON.parse(r.body).nextId;
   await new Promise(setImmediate);
  }
  const state=await call('GET','/grupo-jarvis/estado');
@@ -65,4 +66,72 @@ t('Jarvis sin manejador y ChatGPT cerrado tampoco envían nada',async()=>{
  const closed=async(req,res)=>{if(req.method==='POST')posts++;res.writeHead(200);res.end('<main data-availability="cerrado"></main>');};
  assert.equal((await makeExistingChatGPTAdapter({handler:closed,enabled:true})({id,text:'x',signal})).state,'not_sent');
  assert.equal(posts,0);
+});
+
+function webHarness(page){
+ const {Readable}=require('node:stream');
+ return async(method,url,body)=>{
+  const req=Object.assign(Readable.from(body?[Buffer.from(body)]:[]),{method,url,headers:body?{'content-type':'application/x-www-form-urlencoded',accept:'application/json'}:{}});
+  const out={};await page(req,{writeHead(code){out.status=code;},end(x){out.body=String(x||'');}},(r,title,html,code)=>{r.writeHead(code||200);r.end(html);},String);return out;
+ };
+}
+t('reintentar tras retirar la ronda, o caducar su ID, nunca vuelve a enviar',async()=>{
+ const {RETRY_WINDOW_MS}=require('./grupo.cjs');
+ let clock=1800000000000, sent=0;
+ const call=webHarness(createGroupPage({now:()=>clock,adapters:{Ollama:async x=>{sent++;return ollamaOk(x);}}}));
+ const {token,id:first}=JSON.parse((await call('GET','/grupo-jarvis/estado')).body);
+ const post=(id,text)=>call('POST','/grupo-jarvis',new URLSearchParams({token,id,text}).toString());
+ let id=first;
+ for(let n=0;n<42;n++){
+  const res=await post(id,'ronda '+n);
+  assert.equal(res.status,202);
+  id=JSON.parse(res.body).nextId;
+  await new Promise(setImmediate);
+ }
+ assert.equal((await call('GET','/grupo-jarvis/'+first)).status,404);
+ const archived=await post(first,'ronda 0');
+ assert.equal(archived.status,202);
+ assert.equal(JSON.parse(archived.body).archived,true);
+ assert.equal((await post(first,'texto distinto')).status,400);
+ assert.equal(sent,42);
+ assert.equal(JSON.parse((await call('GET','/grupo-jarvis/estado')).body).messages.some(x=>x.id===first),false);
+ clock+=RETRY_WINDOW_MS;
+ const stale=await post(first,'ronda 0');
+ assert.equal(stale.status,409);
+ assert.equal(JSON.parse(stale.body).code,'invalid_or_expired_id');
+ assert.equal(sent,42);
+ const fresh=JSON.parse((await call('GET','/grupo-jarvis/estado')).body).id;
+ assert.equal((await post(fresh,'nueva ronda')).status,202);
+ await new Promise(setImmediate);assert.equal(sent,43);
+});
+t('si se alcanza el límite de recibos no se borran para admitir otro envío',async()=>{
+ const {RETRY_WINDOW_MS}=require('./grupo.cjs');
+ let clock=1800000000000,sent=0;
+ const g=createGroup({limit:1,maxReceipts:2,now:()=>clock,adapters:{Ollama:async x=>{sent++;return ollamaOk(x);}}});
+ const a=newId(),b=newId(),c=newId(),expiry=clock+RETRY_WINDOW_MS;
+ await g.submit({id:a,text:'a',approval:true,expiresAt:expiry}).done;
+ await g.submit({id:b,text:'b',approval:true,expiresAt:expiry}).done;
+ assert.throws(()=>g.submit({id:c,text:'c',approval:true}),/Capacidad/);
+ assert.equal(g.submit({id:a,text:'a',approval:true,expiresAt:expiry}).archived,true);
+ assert.equal(sent,2);
+ clock=expiry;
+ await g.submit({id:c,text:'c',approval:true}).done;
+ assert.equal(sent,3);
+});
+t('una respuesta inesperada posterior al POST queda sin confirmar en los tres destinos',async()=>{
+ let posts=0;
+ const unexpected=(page)=>async(req,res)=>{
+  if(req.method==='POST'){posts++;res.writeHead(500);return res.end('indeterminado');}
+  res.writeHead(200);return res.end(page);
+ };
+ const nonce='6'.repeat(48);
+ const adapters={
+  Jarvis:makeJarvisAdapter(()=>unexpected('<main data-ready="1"><input name="nonce" value="'+nonce+'"></main>')),
+  Codex:makeCodexAdapter(()=>unexpected(JSON.stringify({nonce}))),
+  ChatGPT:makeExistingChatGPTAdapter({handler:unexpected('<main data-availability="abierto"><input type="hidden" id="token" value="'+nonce+'"></main>'),enabled:true})
+ };
+ const g=createGroup({adapters}),id=newId();
+ const view=await g.submit({id,text:'mensaje sintético',approval:true}).done;
+ assert.equal(posts,3);
+ assert.deepEqual(view.members.slice(1).map(x=>x.state),['unconfirmed','unconfirmed','unconfirmed']);
 });

@@ -126,6 +126,15 @@ Node 22.23.5 en Linux, desde la raíz de la copia, sin credenciales. De los 22 a
 
 **Orden recomendado:** corregir deduplicación y clasificación de estados en la propuesta, ampliar pruebas y después decidir permisos y validación física. No se ha modificado código, abierto un pull request, fusionado ni desplegado nada desde esta revisión.
 
+
+## Ajuste de fiabilidad · Jarvis · 2 de diciembre de 2026
+
+- **Rama:** `jarvis/fiabilidad-grupo-20261202`, basada en la propuesta de Claude. Sin fusión ni despliegue.
+- **Duplicados:** el historial visible es independiente de los recibos de envío. Se conserva solo la huella y la caducidad; los formularios firmados vencen a las 24 horas. Un reintento archivado devuelve el estado sin volver a llamar a adaptadores. Si se alcanza el límite de recibos vigentes, se rechazan temporalmente nuevos envíos sin eliminar recibos válidos. El cambio no depende de persistir las rondas tras reiniciar: los formularios anteriores también quedan invalidados al reiniciar. No es una garantía de entrega exactamente una vez en cada destino.
+- **Estado:** «No enviado» solo antes de intentar el envío; si ya se intentó y la confirmación no es fiable, «Entrega sin confirmar». No hay reenvío automático.
+- **Pruebas independientes:** Node 24.22.1, nueve pruebas aisladas del grupo y la vista pasan; las tres pruebas nuevas fallan sobre la propuesta anterior. Se comprobó la sintaxis del cliente. Sin mensajes reales, credenciales ni red; falta revisión de la rama y verificación en el iPad físico.
+- **Siguiente paso:** revisar los cambios de esta rama. David decide si se integran. La reversión consiste en no integrar la rama o, si se integra en el futuro, revertir el cambio en el repositorio antes de plantear un despliegue.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:

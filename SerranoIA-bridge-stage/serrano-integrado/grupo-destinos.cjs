@@ -19,8 +19,8 @@ async function call(handler, url, form) {
   return response;
 }
 
-// Antes de que el destino acepte el envío no ha salido nada: se informa como «No enviado»
-// en lugar de «Entrega sin confirmar».
+// «No enviado» se limita a cuando no se ha intentado el POST.
+// Después del intento, una respuesta inesperada deja la entrega sin confirmar.
 const notSent = (id, agent) => ({ id, agent, state: 'not_sent' });
 
 function makeJarvisAdapter(getHandler) {
@@ -32,7 +32,7 @@ function makeJarvisAdapter(getHandler) {
     const nonce = /name="nonce" value="([a-f0-9]{48})"/.exec(page?.body || '')?.[1];
     if (page?.status !== 200 || !nonce || !page.body.includes('data-ready="1"') || signal.aborted) return notSent(id, 'Jarvis');
     const sent = await call(handler, root + '/enviar', new URLSearchParams({ nonce, texto: text }).toString());
-    if (sent?.status !== 202) return notSent(id, 'Jarvis');
+    if (sent?.status !== 202) return null;
     const delivery = JSON.parse(sent.body).id;
     if (!/^[a-f0-9]{32}$/.test(delivery || '')) return null;
     while (!signal.aborted) {
@@ -61,7 +61,7 @@ function makeCodexAdapter(getHandler) {
     form.set('nonce', nonce);
     form.set('texto', text);
     const sent = await call(handler, root + '/enviar', form);
-    if (sent?.status !== 303) return notSent(id, 'Codex');
+    if (sent?.status !== 303) return null;
     const delivery = nonce.slice(0, 32);
     while (!signal.aborted) {
       const state = await call(handler, root + '/estado/' + delivery);
