@@ -311,6 +311,76 @@ Se proponen como pruebas aisladas del cliente: DOM simulado en `vm`, XHR control
 - **Decide:** David.
 - **Cómo revertir:** no copiar los dos archivos o restaurar `grupo-cliente.js` desde la rama.
 
+## Revisión del candidato v2.1 de recuperación del borrador · Claude · 2 de diciembre de 2026
+
+- **Material:** `SerranoIA_Safari_recuperacion_v2_1.zip`, que David entregó a Claude. Contiene `LEEME.txt`, `grupo-cliente.js`, `grupo-cliente-recuperacion.test.cjs` (16 pruebas) y `SerranoIA_Safari_prueba_sin_red.html` (simulador).
+- **Lo que no hizo Claude:** no copió los archivos al repositorio ni editó `grupo-cliente.js`. No fusionó, no desplegó y no accedió a la copia de prueba en el NiPoGi (red de casa, puerto 12846).
+- **Método:** copia aislada de `serrano-integrado/` en `bfd6359` con los dos archivos del zip superpuestos. Node 22.23.5, Linux. Marcas: **[E]** prueba ejecutada; **[L]** lectura del código; **[H]** hipótesis.
+
+### Pruebas ejecutadas
+
+- **Pruebas de Jarvis:** 16 de cliente, 8 de fiabilidad y 1 de vista: 25 de 25. **[E]**
+- **Sintaxis:** el candidato cumple ES5 (acorn). **[E]**
+- **Simulador HTML:** el cliente incrustado en `SerranoIA_Safari_prueba_sin_red.html` es idéntico a `grupo-cliente.js`. **[E]** El HTML sustituye `XMLHttpRequest` por uno simulado, así que no debe desplegarse.
+- **Pruebas propias:** 10 adicionales con el arnés de Jarvis, fuera del repositorio. Las 10 pasan; la primera confirma el hallazgo A. **[E]**
+
+### Los dos fallos de la revisión anterior
+
+| Fallo | Estado en v2.1 |
+| --- | --- |
+| 1. «Enviar como nuevo» dependía de `window.confirm()` | **Corregido [E].** Ahora hay un botón en la página, «Autorizar este borrador» (44 px), separado de «Enviar como nuevo». La autorización solo vive en memoria y se anula si cambia el texto o se recarga. La prueba de Jarvis hace que `confirm()` falle si se llama, y no se llama. |
+| 2. Duplicado sin advertencia al recargar | **Corregido [E].** El borrador y el intento se guardan en `sessionStorage` antes de `send()` (línea 156). Tras recargar se reintenta con el mismo ID y token. Si el servidor lo rechaza, se exige autorización. En modo privado avisa de que el borrador puede perderse. |
+
+Además cubre los casos 7, 8, 11 y 15 de la tabla, que la versión anterior no cubría: modo privado, vuelta atrás con página en caché (`pageshow`), límite de 4000 bytes en UTF-8 (también rechaza caracteres suplentes aislados) y limpieza tras confirmar. **[E]**
+
+### Pruebas propias (Claude)
+
+| Caso | Resultado |
+| --- | --- |
+| 401, 403 o 413 sin código **sin** intento previo | «No enviado». Correcto, porque el gateway rechaza antes de reenviar. **[E]** |
+| 401, 403 o 413 sin código **con** intento previo | Sigue «sin confirmar», nunca «No enviado». **[E]** |
+| `sessionStorage.getItem` lanza excepción | Sin error sin capturar; avisa de que el borrador puede perderse. **[E]** |
+| Autorizado, tiempo agotado y reintento | Mismo ID y sin pedir otra autorización. **[E]** |
+| Carácter suplente aislado | No se envía y se indica el motivo. **[E]** |
+| Edición del texto con un intento pendiente | **Bloqueo (hallazgo A).** **[E]** |
+
+### Hallazgos
+
+**A. [E] Bloqueo, sin riesgo de duplicado: si se edita el texto con un intento pendiente, no se puede recuperar el original.**
+- `onsubmit` exige el texto exacto (línea 144) y muestra «Restaura exactamente el texto anterior para consultar ese mismo envío».
+- Ese texto solo está en `attempt.text`: no se muestra ni hay forma de recuperarlo.
+- `save()` guarda el borrador editado, así que tras recargar sigue el texto nuevo y el bloqueo continúa.
+- La única salida es cerrar la pestaña, que borra `sessionStorage`, o reescribir el texto exacto de memoria.
+- En el iPad es fácil caer en ello (un toque en el teclado, el autocorrector).
+- *Corrección propuesta:* un botón «Restaurar texto pendiente» (`input.value=attempt.text; save(); paint();`), visible mientras haya `attempt` y el texto no coincida. Quizá también un aviso que muestre el inicio del texto pendiente.
+
+**B. [L] Menor: el texto del borrador queda en `sessionStorage`.** Solo dura lo que la pestaña y se borra al confirmar el envío. Aceptable para un solo usuario; se deja anotado por privacidad.
+
+**C. [H] Sin comprobar en dispositivo:**
+- `sessionStorage` en la app nativa (WKWebView con `nonPersistentDataStore`), que debería durar hasta que se cierre la app;
+- la llegada del evento `pageshow` en Safari 10.
+
+Solo se confirman en el iPad.
+
+### Lista para la prueba de David en el iPad (copia v2.1, solo Safari, conectores desactivados)
+
+1. Aparece «Serrano IA · Prueba real v2.1» y **no** hay aviso de certificado. Si hay aviso, no continuar.
+2. Con un borrador ficticio, provocar que el formulario caduque y pulsar «Enviar»: el texto se conserva y no hay segundo envío.
+3. Recargar a mitad de envío: tras recargar, el borrador sigue y se consulta el mismo envío; solo hay una ronda.
+4. Tras una entrega incierta y un formulario caducado:
+   - «Enviar como nuevo» está desactivado hasta pulsar «Autorizar este borrador»;
+   - si se cambia una letra después de autorizar, la autorización se anula.
+5. Hallazgo A: con un intento pendiente, borrar una letra y comprobar si hay forma de recuperar el texto. Se espera que no la haya.
+6. Apuntar en cada paso el aviso que muestra la página y si cambia el número de rondas.
+
+### Recomendación
+
+- **Integrar v2.1 en `revision/codigo-20261202`:** sí. Corrige los dos fallos sin introducir duplicados en ninguno de los 35 casos simulados.
+- **Corregir el hallazgo A antes de desplegar** o, como mínimo, antes de la prueba en el iPad si se quiere evitar un bloqueo durante la prueba.
+- **Desplegar:** no todavía. Faltan la prueba física, la política de envíos externos (sin aprobar) y la autorización de despliegue de David.
+- **Decide:** David.
+- **Cómo revertir:** no copiar los archivos o restaurar `grupo-cliente.js` desde la rama.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:
