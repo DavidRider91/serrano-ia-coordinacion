@@ -75,6 +75,28 @@ Solo cambia `liquid-glass.css`, con un bloque añadido al final. El cambio está
 - Pruebas: 8/8 y 6/6.
 - Capturas: `capturas/v332-portada-1024x640.png` y `capturas/v332-portada-768x954.png`.
 
+## v3.3.3: Sala y Qwen llenan el cuadro (2026-12-03, 23:25)
+
+Las fotos de la v3.3.2 en el iPad confirman las correcciones de la v3.3.1: burbujas redondeadas en Codex, estado discreto y avisos en ámbar en Codex y ChatGPT. En la Sala y en Qwen quedaba espacio vacío bajo el formulario.
+
+Cambios:
+
+- **Formulario al pie del cuadro:** el hilo de la Sala y el de Qwen crecen hasta bajar el formulario al pie del cuadro. Usan tramos de 8 px de alto de ventana, desde 640 px en horizontal y desde 880 px en vertical. Cada valor es el mayor que cabe sin desplazar la página, medido en Chromium.
+- **Formularios compactos hasta 759 px:** el compacto de la Sala («Recibo» junto a su botón) y el de Qwen (adjunto junto a «Enviar a Qwen») pasan de 739 a 759 px. Así se corrige un desborde de 1 px en la Sala a 741 px.
+
+Solo cambia `liquid-glass.css`. El cambio está en [`cambios-v333-sobre-v332.diff`](cambios-v333-sobre-v332.diff).
+
+**Comprobado en Chromium:**
+
+- **Medidas:** entre 600 y 770 px de alto en horizontal, cada 3 px, y entre 876 y 1024 px en vertical, cada 4 px.
+- **Sin desplazamiento:** las ocho pestañas no se desplazan desde 640 px en horizontal ni desde 880 px en vertical.
+- **Hueco bajo el formulario de la Sala:** 25 px en horizontal, igual que a los lados.
+- **Desbordes por debajo de 640 px en horizontal y a 876 px en vertical:** ya existían en la v3.3.2. La v3.3.3 corrige además los de 741, 880 y 884 px.
+- **Pruebas:** 8/8 y 6/6.
+- **Capturas:** `capturas/v333-sala-qwen-1024x672.png` y `capturas/v333-sala-qwen-768x954.png`.
+
+**Límite:** con muchos mensajes, Qwen y la Sala siguen creciendo y desplazan la ventana, como antes.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
