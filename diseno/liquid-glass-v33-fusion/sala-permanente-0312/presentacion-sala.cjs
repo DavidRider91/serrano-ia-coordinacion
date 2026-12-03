@@ -65,7 +65,26 @@ function salaColumns(html){
  const side=rest.trim()?'<div class="lg-sala-externos" role="region" aria-label="Envíos externos"><p class="lg-sala-titulo">Envíos externos</p>'+rest+'</div>':'';
  return html.slice(0,start)+'<div class="lg-sala-columnas"><div class="lg-sala-conversacion">'+html.slice(start,cut)+'</div>'+side+'</div>'+html.slice(end);
 }
+// Portada: each shortcut becomes a tile with the sidebar icon, a role line and a coloured status.
+// Links and their targets are kept; unknown shortcuts are left as they are.
+const tiles={
+ '/grupo-jarvis':['sala','S','Sala','Qwen, Jarvis, ChatGPT y Codex en una conversación'],
+ '/sesion/ollama':['qwen','Q','Qwen','Local · no sale del NiPoGi'],
+ '/sesion/jarvis':['jarvis','J','Jarvis','Canal privado de Slack · con autorización'],
+ '/sesion/chatgpt':['chatgpt','G','ChatGPT','API de OpenAI · con autorización'],
+ '/sesion/codex':['codex','X','Codex','Lenovo · con autorización'],
+ '/historial':['hist','H','Historial','Búsqueda local cifrada']
+};
+function homeTiles(html){
+ return html.replace(/<a class="shortcut( tool)?" href="([^"]+)"><span class="shortcut-label">[^<]*(?:<small>([^<]*)<\/small>)?<\/span><\/a>/g,(tag,tool,href,state)=>{
+  const t=tiles[href];if(!t)return tag;
+  const tone=state==='Disponible'?' lg-ok':state?' lg-off':'';
+  return '<a class="shortcut lg-tile lg-tile-'+t[0]+'" href="'+href+'"><span class="avatar av-'+t[0]+'" aria-hidden="true">'+t[1]+'</span>'+
+   '<span class="shortcut-label">'+esc(t[2])+(state?'<small class="lg-estado'+tone+'">'+esc(state)+'</small>':'')+'</span><span class="lg-rol">'+esc(t[3])+'</span></a>';
+ });
+}
 function translateNative(html,active){
+ if(active==='/')return homeTiles(html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<'));
  if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace('Ollama funciona en local','Qwen funciona en local').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<');
  if(active==='/sesion/ollama')return html.replace('<h1>Ollama local</h1>','<h1>Qwen local</h1>').replace('placeholder="Escribe a Ollama"','placeholder="Escribe a Qwen"').replace('>Enviar a Ollama</button>','>Enviar a Qwen</button>');
  return html;

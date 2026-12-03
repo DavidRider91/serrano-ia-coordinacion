@@ -22,12 +22,25 @@ Encargo de David (2026-12-03): comparar la versión de Jarvis con la de Claude C
 - **Un solo «Portada»:** se quita el «Volver» de la cabecera de Jarvis y ChatGPT, que llevaba al mismo sitio.
 - **Mismo ancho para conversación y escritura:** la conversación y el campo de escribir usan el ancho completo, sin el máximo de 680 px, para que sus bordes coincidan.
 
+**Portada como panel de mando** (añadido tras la foto del iPad, 2026-12-03):
+- **Sin el rótulo «Conversaciones y herramientas»:** sigue disponible para los lectores de pantalla.
+- **Tarjetas que llenan el cuadro:**
+  - En horizontal, «Sala» grande junto a «Qwen»; debajo Jarvis, ChatGPT y Codex; y «Historial» a lo ancho.
+  - En vertical, «Sala» arriba, cuatro tarjetas en dos columnas e «Historial» abajo.
+- **Contenido de cada tarjeta:**
+  - el mismo icono y color que en el menú lateral;
+  - una línea de rol, como «Local · no sale del NiPoGi» o «API de OpenAI · con autorización»;
+  - el estado con un punto verde (Disponible) o naranja (Desconectado).
+- **Cómo se construye:** `homeTiles()` conserva cada enlace y su destino. Solo cambia el contenido visible de la tarjeta («Grupo trabajo Jarvis» pasa a «Sala», como en el menú). Un acceso desconocido se deja tal cual.
+- **Contraste:** entre 5,5:1 y 9,4:1.
+- **Capturas:** `capturas/portada-horizontal.png` y `capturas/portada-vertical.png`.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
 
 - **`prueba-respuestas.cjs` de Jarvis (`bd34aea`):** 8/8.
-- **`prueba-v33.cjs`:** 5/5. Cubre los estados en español, la idempotencia, las reglas CSS prohibidas, la cabecera de chat sin «Volver» duplicado y que las columnas de la Sala no alteren los formularios. Falla con `bd34aea`, como se espera.
+- **`prueba-v33.cjs`:** 6/6. Cubre las tarjetas de la Portada, los estados en español, la idempotencia, las reglas CSS prohibidas, la cabecera de chat sin «Volver» duplicado y que las columnas de la Sala no alteren los formularios. Falla con `bd34aea`, como se espera.
 - **Sin desplazamiento a 1024×768 y 768×1024** (`scrollHeight`) en Portada, Qwen, Sala, ChatGPT, Codex, Historial, Herramientas y Conversaciones.
 - **Codex en vivo con 24 mensajes:** el historial se desplaza dentro de su caja y abre al final.
 - **CSS:** sin variables, `vh`/`vw`, `calc`, `grid` ni `gap`.

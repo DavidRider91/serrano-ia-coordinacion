@@ -26,7 +26,15 @@ assert.match(chatPage,/<p>Destino con autorizaci/);
 assert.doesNotMatch(chatPage,/Volver a Serrano IA|lg-back/);
 assert.match(chatPage,/<form id="composer"><\/form><p class="lg-chat-note">/);
 
-// 6. Sala columns: forms are wrapped, never changed; unknown structures are left as they are.
+// 6. Portada tiles: same links, icon, role line and coloured status; unknown shortcuts untouched.
+const home2='<!doctype html><html><head></head><body><nav class="home-shortcuts"><a class="shortcut" href="/sesion/codex"><span class="shortcut-label">Codex<small>Offline</small></span></a>'+
+ '<a class="shortcut" href="/grupo-jarvis"><span class="shortcut-label">Grupo trabajo Jarvis<small></small></span></a><a class="shortcut" href="/otra"><span class="shortcut-label">Otra</span></a></nav></body></html>';
+const tilesPage=decorateHtml(home2,['Portada','/'],'native','link');
+assert.match(tilesPage,/<a class="shortcut lg-tile lg-tile-codex" href="\/sesion\/codex"><span class="avatar av-codex" aria-hidden="true">X<\/span><span class="shortcut-label">Codex<small class="lg-estado lg-off">Desconectado<\/small><\/span><span class="lg-rol">/);
+assert.match(tilesPage,/<a class="shortcut lg-tile lg-tile-sala" href="\/grupo-jarvis">[\s\S]*?>Sala<\/span>/);
+assert.ok(tilesPage.includes('<a class="shortcut" href="/otra"><span class="shortcut-label">Otra</span></a>'));
+
+// 7. Sala columns: forms are wrapped, never changed; unknown structures are left as they are.
 const forms='<form method="post" action="/grupo-jarvis"><input type="hidden" name="token" value="t"><button name="action" value="stop" type="submit">Cortar</button></form>';
 const sala='<div class="grupo-chat"><h2>Sala</h2><div id="grupo-hilo" class="grupo-hilo"></div><form id="grupo-form" class="grupo-compositor"><textarea></textarea></form>'+forms+'</div>';
 const page=renderSala('Sala',sala,{groupChat:true});
@@ -35,4 +43,4 @@ assert.ok(page.includes('<p class="lg-sala-titulo">Envíos externos</p>'+forms+'
 assert.equal(renderSala('Sala','<p>otro</p>',{groupChat:true}).includes('class="lg-sala-columnas"'),false);
 assert.equal(renderSala('Envíos externos',sala,{}).includes('class="lg-sala-columnas"'),false);
 
-console.log('5 v3.3 checks passed.');
+console.log('6 v3.3 checks passed.');

@@ -544,3 +544,51 @@ body{margin:0}
 /* Sala landscape: the conversation column takes the full height of the card. */
 .lg-main .lg-contenido .lg-sala-conversacion #grupo-hilo{min-height:404px}
 @media (max-width:900px){.lg-main .lg-contenido .lg-sala-conversacion #grupo-hilo{min-height:180px}}
+
+/* Portada as a control panel (v3.4): no section heading, tiles fill the whole card.
+   Landscape: Sala (wide) + Qwen / Jarvis, ChatGPT, Codex / Historial (full width).
+   Portrait: Sala / Qwen + Jarvis / ChatGPT + Codex / Historial. */
+.lg-main .lg-contenido .home-main .shortcut-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0;padding:0}
+.lg-main .lg-contenido .home-main .home-shortcuts,.lg-main .lg-contenido .home-main .shortcut-row{margin:0;padding:0}
+.lg-main .lg-contenido .home-main .shortcut-grid{margin:0 -6px}
+.lg-main .lg-contenido .home-main .lg-tile{position:relative;display:block;-webkit-box-sizing:border-box;box-sizing:border-box;width:31.33%;height:196px;min-height:0;margin:6px 1%;padding:20px 20px 18px;
+ border-radius:26px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.92);box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(16,24,40,.10);color:#111827;text-decoration:none;text-align:left;overflow:hidden}
+.lg-main .lg-contenido .home-main .lg-tile:active{background:rgba(255,255,255,.94)}
+.lg-main .lg-contenido .home-main .lg-tile .avatar{display:block;width:52px;height:52px;margin:0 0 14px;border-radius:15px;color:#fff;font-size:24px;line-height:52px;font-weight:700;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.lg-main .lg-contenido .home-main .lg-tile .shortcut-label{display:block;font-size:22px;line-height:28px;font-weight:700;color:#111827}
+.lg-main .lg-contenido .home-main .lg-tile .lg-rol{display:block;margin:4px 0 0;font-size:14px;line-height:19px;font-weight:400;color:#344050}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-estado{position:absolute;top:22px;right:20px;margin:0;padding:4px 12px 4px 24px;border-radius:999px;background:rgba(255,255,255,.9);border:1px solid rgba(52,64,80,.18);font-size:13px;line-height:18px;font-weight:600;color:#344050}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-estado:before{content:"";position:absolute;left:10px;top:9px;width:8px;height:8px;border-radius:4px;background:#8A94A3}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-ok{color:#0A5A2E}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-ok:before{background:#16A34A}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-off{color:#7A2E0E}
+.lg-main .lg-contenido .home-main .lg-tile small.lg-off:before{background:#C2410C}
+/* Order and sizes. */
+.lg-main .lg-contenido .home-main .lg-tile-sala{-webkit-order:1;order:1;width:64.66%;height:262px;background:rgba(232,240,255,.82)}
+.lg-main .lg-contenido .home-main .lg-tile-sala .shortcut-label{font-size:30px;line-height:36px}
+.lg-main .lg-contenido .home-main .lg-tile-sala .lg-rol{font-size:16px;line-height:22px}
+.lg-main .lg-contenido .home-main .lg-tile-sala .avatar{width:64px;height:64px;line-height:64px;font-size:30px;border-radius:18px}
+.lg-main .lg-contenido .home-main .lg-tile-qwen{-webkit-order:2;order:2;height:262px}
+.lg-main .lg-contenido .home-main .lg-tile-jarvis{-webkit-order:3;order:3}
+.lg-main .lg-contenido .home-main .lg-tile-chatgpt{-webkit-order:4;order:4}
+.lg-main .lg-contenido .home-main .lg-tile-codex{-webkit-order:5;order:5}
+.lg-main .lg-contenido .home-main .lg-tile-hist{-webkit-order:6;order:6;width:98%;height:96px;padding:20px}
+.lg-main .lg-contenido .home-main .lg-tile-hist .avatar{float:left;width:52px;height:52px;margin:0 16px 0 0}
+.lg-main .lg-contenido .home-main .lg-tile-hist .shortcut-label{padding-top:2px}
+@media (max-width:900px){
+ .lg-main .lg-contenido .home-main .lg-tile{width:48%;height:214px}
+ .lg-main .lg-contenido .home-main .lg-tile-sala{width:98%;height:220px}
+ .lg-main .lg-contenido .home-main .lg-tile-hist{width:98%;height:96px}
+}
+/* Status at the bottom of each tile, never over the icon; heights fill the card. */
+.lg-main .lg-contenido .home-main .lg-tile small.lg-estado{top:auto;right:auto;bottom:18px;left:20px}
+.lg-main .lg-contenido .home-main .lg-tile{height:212px}
+.lg-main .lg-contenido .home-main .lg-tile-sala,.lg-main .lg-contenido .home-main .lg-tile-qwen{height:278px}
+.lg-main .lg-contenido .home-main .lg-tile-hist{height:96px}
+@media (max-width:900px){
+ .lg-main .lg-contenido .home-main .lg-tile,.lg-main .lg-contenido .home-main .lg-tile-qwen{height:238px}
+ .lg-main .lg-contenido .home-main .lg-tile-sala{height:246px}
+ .lg-main .lg-contenido .home-main .lg-tile-hist{height:96px}
+}
+.lg-main .lg-contenido .home-main .lg-tile-sala,.lg-main .lg-contenido .home-main .lg-tile-qwen{height:272px}
+@media (max-width:900px){.lg-main .lg-contenido .home-main .lg-tile-qwen{height:238px}.lg-main .lg-contenido .home-main .lg-tile-sala{height:262px}}
