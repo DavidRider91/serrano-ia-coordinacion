@@ -60,13 +60,21 @@ function createExternalSends({destinations, hourlyLimit, audit, journal, now=Dat
   for(const [id,r] of reports)if(r.expiresAt<=time)reports.delete(id);
   while(times.length&&times[0]<=time-HOUR)times.shift();
  }
- function preview({text,destination,requester}){
+ function previewSet({text,destinationKeys,requester}){
   const time=now(); trim(time);
-  if(!enabled||!allowed.has(destination)||!validText(text)||typeof requester!=='string'||!requester||drafts.size>=MAX)throw Error('Vista previa no disponible.');
-  for(const [key,d] of drafts)if(d.requester===requester)drafts.delete(key);
-  const id=randomBytes(24).toString('hex');
-  drafts.set(id,{id,text,destination,requester,expiresAt:time+TTL});
-  return {id,text,destination,label:allowed.get(destination).label};
+  if(!enabled||!validText(text)||typeof requester!=='string'||!requester||
+   !Array.isArray(destinationKeys)||destinationKeys.length<1||destinationKeys.length>3||
+   new Set(destinationKeys).size!==destinationKeys.length||destinationKeys.some(key=>!allowed.has(key)))
+   throw Error('Vista previa no disponible.');
+  const previous=[...drafts].filter(([,d])=>d.requester===requester);
+  if(drafts.size-previous.length+destinationKeys.length>MAX)throw Error('Vista previa no disponible.');
+  const prepared=destinationKeys.map(destination=>({id:randomBytes(24).toString('hex'),text,destination,requester,expiresAt:time+TTL}));
+  for(const [id] of previous)drafts.delete(id);
+  for(const d of prepared)drafts.set(d.id,d);
+  return prepared.map(d=>({id:d.id,text:d.text,destination:d.destination,label:allowed.get(d.destination).label}));
+ }
+ function preview({text,destination,requester}){
+  return previewSet({text,destinationKeys:[destination],requester})[0];
  }
  function confirm({id,approver,reason}){
   const time=now(); trim(time);
@@ -107,6 +115,6 @@ function createExternalSends({destinations, hourlyLimit, audit, journal, now=Dat
   }
   if(enabled&&queue.length&&!scheduled){scheduled=true;setImmediate(dispatch);}
  }
- return Object.freeze({preview,confirm,setEnabled,status:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner?r.result:null;},answer:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner&&typeof r.answer==='string'?r.answer:null;},isEnabled:()=>enabled,choices:()=>[...allowed].map(([key,d])=>({key,label:d.label}))});
+ return Object.freeze({preview,previewSet,confirm,setEnabled,status:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner?r.result:null;},answer:(id,owner)=>{trim(now());const r=reports.get(id);return r?.owner===owner&&typeof r.answer==='string'?r.answer:null;},isEnabled:()=>enabled,choices:()=>[...allowed].map(([key,d])=>({key,label:d.label}))});
 }
 module.exports={createExternalSends};
