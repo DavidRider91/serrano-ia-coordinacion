@@ -25,7 +25,7 @@ test('Safari recibe texto prellenado y aviso concreto si el texto guardado difie
  const {pilot,entries}=make(fixed);
  const page=createGroupPage({external:pilot,principal:'fixture',adapters:{Ollama:async()=>({agent:'Ollama',state:'responded',text:'OK'})}});
  const request=async(form,url='/grupo-jarvis')=>{let out={};const q=Object.assign(Readable.from(form?[Buffer.from(new URLSearchParams(form).toString())]:[]),{method:form?'POST':'GET',url,headers:form?{'content-type':'application/x-www-form-urlencoded'}:{}});const r={writeHead(code,h){out={code,h};},end(body){out.body=String(body||'');}};await page(q,r,(res,title,body,code=200)=>finish(res,code,body),s=>String(s));return out;};
- const front=await request();A.match(front.body,/>Responde solo OK<\/textarea>/);
+ const front=await request();A.match(front.body,/<textarea[^>]+data-pilot-draft="1" autocorrect="off" autocapitalize="off" spellcheck="false">Responde solo OK<\/textarea>/);
  const token=/name="token" value="([^"]+)"/.exec(front.body)[1],id=/name="id" value="([^"]+)"/.exec(front.body)[1];
  const wrong=await request({token,id,text:'OK'});A.equal(wrong.code,303);
  const rejected=await request({token,action:'preview_round',roundId:id});A.equal(rejected.code,422);A.match(rejected.body,/No se ha preparado/);

@@ -51,7 +51,8 @@
     if(stick)window.scrollTo(0,document.documentElement.scrollHeight);
   }
   // Session storage is scoped to this tab. The approval is deliberately never stored.
-  var storeKey='serrano-grupo-borrador-v1', storageFailed=false, attempt=null, requiresApproval=false;
+  var pilotDraft=input.getAttribute('data-pilot-draft')==='1';
+  var storeKey=pilotDraft?'serrano-grupo-borrador-piloto-v1':'serrano-grupo-borrador-v1', storageFailed=false, attempt=null, requiresApproval=false;
   var approvedText=null, refreshForm=false, refreshEpoch=0, livePending=false, notice='', label=send.textContent||'Enviar';
   var approval=document.createElement('button');
   approval.type='button';
@@ -89,7 +90,7 @@
     try{
       var data=JSON.parse(window.sessionStorage.getItem(storeKey)||'null');
       if(!data)return;
-      if(typeof data.draft==='string')input.value=data.draft;
+      if(typeof data.draft==='string'&&(!pilotDraft||data.draft===input.defaultValue))input.value=data.draft;
       if(validForm(data.attempt)&&typeof data.attempt.text==='string'){
         attempt=data.attempt;form.elements.token.value=attempt.token;form.elements.id.value=attempt.id;
         notice='Entrega sin confirmar. Puedes consultar el mismo envío.';

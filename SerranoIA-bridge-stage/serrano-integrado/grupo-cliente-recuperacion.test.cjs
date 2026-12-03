@@ -10,7 +10,8 @@ function page(options={}){
  const controls={};
  const token={value:'token-inicial'},id={value:'id-inicial'};
  const node=()=>({style:{},handlers:{},addEventListener(k,f){this.handlers[k]=f},appendChild(){}});
- const input=Object.assign(node(),{value:options.value===undefined?'borrador':options.value});
+ const start=options.value===undefined?'borrador':options.value;
+ const input=Object.assign(node(),{value:start,defaultValue:start,getAttribute:name=>name==='data-pilot-draft'&&options.pilot?'1':null});
  const form={elements:{token,id}},note={textContent:''},send={disabled:false,textContent:'Enviar',parentNode:{insertBefore(el){controls[el.textContent]=el}}};
  const list={firstChild:null,appendChild(){},removeChild(){}};
  const ids={'grupo-form':form,message:input,'grupo-hilo':list,'grupo-estado':note,'grupo-enviar':send};
@@ -139,4 +140,22 @@ t('restaurar no autoriza un borrador tras caducar el intento incierto',()=>{
  p.restorePending.handlers.click();
  assert.equal(p.input.value,'otro');assert.equal(p.post(),undefined);
  assert.equal(p.posts(),2);assert.equal(p.send.disabled,true);
+});
+
+t('el piloto ignora un borrador anterior y preserva el borrador habitual',()=>{
+ const exact='Responde solo OK';
+ const regular={draft:'borrador habitual',attempt:null,requiresApproval:false};
+ const stale={draft:'OK',attempt:null,requiresApproval:false};
+ const storage=new Map([['serrano-grupo-borrador-v1',JSON.stringify(regular)],['serrano-grupo-borrador-piloto-v1',JSON.stringify(stale)]]);
+ const p=page({storage,value:exact,pilot:true});
+ assert.equal(p.input.value,exact);assert.equal(p.posts(),0);
+ assert.equal(page({storage}).input.value,regular.draft);
+});
+t('una recarga del piloto conserva el ID de entrega incierta sin reenviar',()=>{
+ const exact='Responde solo OK';
+ const p=page({value:exact,pilot:true});p.get(0,'tk','old');
+ const original=p.post().body;
+ const re=page({storage:p.storage,value:exact,pilot:true});re.get(0,'tk2','fresh');
+ assert.equal(re.posts(),0);assert.match(re.note.textContent,/sin confirmar/i);
+ assert.equal(re.post().body,original);
 });

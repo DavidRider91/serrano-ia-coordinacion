@@ -55,9 +55,8 @@ test('el candidato conecta las tres salidas externas y conserva recibos separado
 });
 test('no sale un texto distinto ni un destino revocado',async()=>{
  const {pilot,hits,approvals}=setup();pilot.setEnabled(true,id);
- const a=prev(pilot,'chatgpt','otro texto');confirm(pilot,a);await turn();
+ assert.throws(()=>prev(pilot,'chatgpt','otro texto'),RangeError);
  const b=prev(pilot,'jarvis');confirm(pilot,b);approvals.delete('jarvis');await turn();
- assert.equal(pilot.status(a.id,'dueño'),'no_enviado');
  assert.equal(pilot.status(b.id,'dueño'),'no_enviado');
  assert.deepEqual(hits,[]);
 });

@@ -52,7 +52,7 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     const id = issueId();
     const preset = external?.isEnabled() && typeof external.requiredText === 'string' ? external.requiredText : '';
     return '<form id="grupo-form" class="grupo-compositor" method="post" action="' + route + '"><input type="hidden" name="token" value="' + token + '"><input type="hidden" name="id" value="' + id + '">' +
-      '<label class="grupo-solo-lector" for="message">Mensaje para el grupo</label><textarea id="message" name="text" required maxlength="4000" placeholder="Escribe al grupo…">' + htmlText(preset) + '</textarea>' +
+      '<label class="grupo-solo-lector" for="message">Mensaje para el grupo</label><textarea id="message" name="text" required maxlength="4000" placeholder="Escribe al grupo…"' + (preset ? ' data-pilot-draft="1" autocorrect="off" autocapitalize="off" spellcheck="false"' : '') + '>' + htmlText(preset) + '</textarea>' +
       '<div class="grupo-barra"><p id="grupo-estado" class="grupo-presencia" role="status"></p><button id="grupo-enviar" type="submit">Enviar</button></div></form>';
   }
   const htmlText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
