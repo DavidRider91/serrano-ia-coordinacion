@@ -8,3 +8,10 @@
 - **Pendiente interfaz:** conservar una sola redacción para las tres aprobaciones independientes y asociar las cuatro respuestas a la misma ronda; consultar recibos no debe reenviar. Verificar identidad y bandeja del solicitante, y que solo ve su propia respuesta.
 - **Validación final:** una sola prueba supervisada en Safari del iPad con cuatro respuestas, un envío por destino y sin duplicados. David autorizó la ventana de diez minutos solo para su iPad; no se ha abierto. Cada destino real requiere su aprobación en la Sala. El puente habitual no se ha modificado.
 - **Reversión:** no fusionar ni desplegar el candidato sin decisión separada. Si se detiene una copia, revocar el permiso, vaciar su cola y conservar recibos y auditoría; no reactivar trabajos pendientes.
+
+## Avances posteriores, 3 de diciembre · Jarvis
+
+- `63b6b3d`: corte de Jarvis en el punto de publicación en Slack. 9/9 en Windows con Slack simulado; 2 casos nuevos. No aceptar texto con espacios que el transporte recortaría tras aprobarlo; la vista previa debe mostrar el destino Slack real.
+- `3549166`: permiso de un solo uso y candidato para el trabajador de Codex. 8/8 con sesión y API simuladas. Falta la cola separada y el cierre autenticado, no hay soporte de producción.
+- `e7063d6`: una redacción y tres botones de aprobación específicos en una pantalla. Preparar, consultar recibos o editar no envía; editar invalida las aprobaciones pendientes del texto anterior. 2/2 de formulario con destinos simulados. Todavía no asocia Qwen y los tres recibos a la misma ronda.
+- Estado: pendiente de integrar transportes y ronda completa. No se cambió el puente habitual ni se abrió la ventana del iPad. Code puede revisar cuando recupere el cupo; no es un requisito para seguir preparando la integración.
