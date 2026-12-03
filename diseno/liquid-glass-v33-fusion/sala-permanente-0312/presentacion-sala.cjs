@@ -40,10 +40,12 @@ const subtitles={
 function frame(title,active,html,options={}){
  const compact=active==='/sesion/jarvis'||active==='/sesion/chatgpt';
  const status=options.chatStatus||'';
+ const home=active==='/';
  const group=active==='/grupo-jarvis', display=title==='Sala'&&options.groupChat===false?false:group&&options.groupChat!==false;
- return '<div class="fondo" aria-hidden="true"></div>'+navigation(active)+'<a class="velo" href="#" aria-label="Cerrar conversaciones"></a>'+
- '<div class="app lg-app"><main class="principal vidrio flotante lg-main"><header class="barra lg-barra"><a class="icono abrir-menu" href="#menu" aria-label="Abrir navegación">Men&uacute;</a>'+
- '<div class="titulo"><h2>'+esc(title)+'</h2><p>'+esc(subtitles[active]||'Serrano IA')+'</p></div>'+
+ // The Portada tiles already list every destination: no side menu there.
+ return '<div class="fondo" aria-hidden="true"></div>'+(home?'':navigation(active)+'<a class="velo" href="#" aria-label="Cerrar conversaciones"></a>')+
+ '<div class="app lg-app'+(home?' lg-portada':'')+'"><main class="principal vidrio flotante lg-main"><header class="barra lg-barra">'+(home?'':'<a class="icono abrir-menu" href="#menu" aria-label="Abrir navegación">Men&uacute;</a>')+
+ '<div class="titulo"><h2>'+esc(home?'Serrano IA':title)+'</h2><p>'+esc(subtitles[active]||'Serrano IA')+'</p></div>'+
  ((compact||status)?'<div class="lg-chat-corner">'+(status?'<div class="icono lg-head-status">'+status+'</div>':'')+'<nav class="lg-chat-nav" aria-label="Navegaci&oacute;n del chat"><a class="icono lg-home" href="/" aria-label="Portada">Portada</a></nav></div>':display?'<a class="icono lg-home" href="#grupo-form" aria-label="Ir al mensaje nuevo">Escribir</a>':active==='/'?'':'<a class="icono lg-home" href="/" aria-label="Portada">Portada</a>')+
  '</header><div class="lg-contenido'+(group&&!display?' lg-revision':'')+'">'+html+'</div></main></div>';
 }
@@ -75,13 +77,17 @@ const tiles={
  '/sesion/codex':['codex','X','Codex','Lenovo · con autorización'],
  '/historial':['hist','H','Historial','Búsqueda local cifrada']
 };
+// Herramientas is only in the side menu, which the Portada no longer shows.
+const toolsTile='<a class="shortcut lg-tile lg-tile-herr" href="/herramientas"><span class="avatar av-hist" aria-hidden="true">+</span><span class="shortcut-label">Herramientas</span><span class="lg-rol">Utilidades del NiPoGi</span></a>';
 function homeTiles(html){
- return html.replace(/<a class="shortcut( tool)?" href="([^"]+)"><span class="shortcut-label">[^<]*(?:<small>([^<]*)<\/small>)?<\/span><\/a>/g,(tag,tool,href,state)=>{
+ const out=html.replace(/<a class="shortcut( tool)?" href="([^"]+)"><span class="shortcut-label">[^<]*(?:<small>([^<]*)<\/small>)?<\/span><\/a>/g,(tag,tool,href,state)=>{
   const t=tiles[href];if(!t)return tag;
   const tone=state==='Disponible'?' lg-ok':state?' lg-off':'';
   return '<a class="shortcut lg-tile lg-tile-'+t[0]+'" href="'+href+'"><span class="avatar av-'+t[0]+'" aria-hidden="true">'+t[1]+'</span>'+
    '<span class="shortcut-label">'+esc(t[2])+(state?'<small class="lg-estado'+tone+'">'+esc(state)+'</small>':'')+'</span><span class="lg-rol">'+esc(t[3])+'</span></a>';
  });
+ if(/href="\/herramientas"/.test(out))return out;
+ return out.replace(/(<a class="shortcut lg-tile lg-tile-hist" href="\/historial">[\s\S]*?<\/a>)/,'$1'+toolsTile);
 }
 function translateNative(html,active){
  if(active==='/')return homeTiles(html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<'));

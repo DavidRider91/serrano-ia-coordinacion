@@ -97,6 +97,34 @@ Solo cambia `liquid-glass.css`. El cambio está en [`cambios-v333-sobre-v332.dif
 
 **Límite:** con muchos mensajes, Qwen y la Sala siguen creciendo y desplazan la ventana, como antes.
 
+## v3.4: Portada en un solo cuadro (2026-12-03, 23:35)
+
+Encargo de David, a partir de la foto de las 23:24: en la Portada, la barra lateral repetía los mismos destinos que las tarjetas. Ahora la Portada es un solo cuadro a todo el ancho. Las demás pestañas conservan la barra lateral.
+
+**Cambios en `presentacion-sala.cjs`:**
+
+- **Sin barra lateral en la Portada:** `frame()` no incluye la barra lateral, el velo ni el botón «Menú» cuando la ruta es `/`.
+- **Título de marca:** la cabecera de la Portada pasa a «Serrano IA», con «NiPoGi · IA local» debajo, en lugar de «Portada». Es la marca que antes mostraba la barra lateral.
+- **Tarjeta «Herramientas»:** `homeTiles()` la añade tras «Historial». Antes solo se llegaba a Herramientas desde la barra lateral. No se añade si la página ya tiene un enlace a `/herramientas`.
+- **Claude no tiene tarjeta:** está apagado y no lleva a ninguna página. Sigue apareciendo como «Apagado» en la barra lateral de las demás pestañas.
+
+**Cambios en `liquid-glass.css`:**
+
+- **Distribución en horizontal:** Sala y Qwen; debajo Jarvis, ChatGPT y Codex; y en la última fila, «Historial» (dos tercios) y «Herramientas» (un tercio).
+- **Distribución en vertical:** Sala; Qwen y Jarvis; ChatGPT y Codex; «Historial» y «Herramientas».
+- **Alturas:** por tramos de 8 px de alto de ventana, como en la v3.3.2.
+
+El cambio está en [`cambios-v34-sobre-v333.diff`](cambios-v34-sobre-v333.diff).
+
+**Comprobado en Chromium:**
+
+- Ni la Portada ni las demás pestañas se desplazan desde 640 px de alto en horizontal ni desde 880 px en vertical.
+- Ningún texto de las tarjetas se solapa con su estado.
+- Los iconos de «Historial» y «Herramientas» quedan alineados.
+- `prueba-v33.cjs` sube a 7/7: la comprobación nueva cubre la Portada sin barra lateral, el título, la tarjeta «Herramientas» y que las demás pestañas mantienen la barra. Falla con la v3.3.3, como se espera.
+- La prueba de Jarvis sigue en 8/8.
+- Captura: `capturas/v34-portada-1024x672-768x954.png`.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
