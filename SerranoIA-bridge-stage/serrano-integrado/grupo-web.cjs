@@ -9,6 +9,8 @@ const { createGroup, RETRY_WINDOW_MS } = require('./grupo.cjs');
 function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principal } = {}) {
   const group = createGroup({ adapters, timeoutMs, now });
   const messages = new Map();
+  const externalByRound=new Map();
+  const memberDest={Jarvis:'jarvis',ChatGPT:'chatgpt',Codex:'codex'};
   const token = randomBytes(32).toString('hex');
   const route = '/grupo-jarvis';
   const idKey=randomBytes(32);
@@ -27,12 +29,22 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     if(issued>time||issued+RETRY_WINDOW_MS<=time)return null;
     return issued+RETRY_WINDOW_MS;
   }
-  function trimMessages(){for(const id of messages.keys())if(!group.status(id))messages.delete(id);}
+  function trimMessages(){for(const id of messages.keys())if(!group.status(id)){messages.delete(id);externalByRound.delete(id);}}
   const labels = { pending: 'Esperando respuesta', unavailable: 'Sin conexión', received: 'Recibido', responded: 'Ha respondido', unconfirmed: 'Entrega sin confirmar', not_sent: 'No enviado' };
   const names = 'Qwen local por defecto. Los envíos externos se aprueban por separado.';
+  function memberView(id,m){
+    const approvalId=externalByRound.get(id)?.get(memberDest[m.name]);
+    if(!approvalId)return {...m,label:labels[m.state]};
+    const state=external.status(approvalId,principal);
+    const answer=state==='entregado'&&typeof external.answer==='function'?external.answer(approvalId,principal):null;
+    if(state==='entregado')return {...m,state:answer?'responded':'received',label:answer?'Ha respondido':'Entregado',...(answer?{text:answer}:{})};
+    if(state==='en_cola'||state==='despachando')return {...m,state:'pending',label:state==='en_cola'?'En cola':'Entrega sin confirmar'};
+    if(state==='cancelado'||state==='no_enviado')return {...m,state:'not_sent',label:state==='cancelado'?'Cancelado':'No enviado'};
+    return {...m,state:'unconfirmed',label:'Entrega sin confirmar'};
+  }
   function snapshot(){
     trimMessages();
-    const rows=[...messages.entries()].slice(-8).map(([id,message])=>({id,message,members:group.status(id).members.map(m=>({...m,label:labels[m.state]}))}));
+    const rows=[...messages.entries()].slice(-8).map(([id,message])=>({id,message,members:group.status(id).members.map(m=>memberView(id,m)),...(canReviewRound(id)?{canReview:true}:{})}));
     return {messages:rows,token,id:issueId(),pending:rows.some(r=>r.members.some(m=>m.state==='pending'))};
   }
   function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
@@ -62,17 +74,28 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
       '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
       '<button name="action" value="stop" type="submit">Cortar envíos externos y vaciar cola</button></form>'+lookup;
   }
+  function canReviewRound(id){
+    if(!external||!external.isEnabled()||typeof principal!=='string'||!principal||typeof external.previewSet!=='function')return false;
+    const sent=externalByRound.get(id);
+    return external.choices().some(d=>Object.values(memberDest).includes(d.key)&&!sent?.has(d.key));
+  }
+  function reviewRoundForm(id){
+    if(!canReviewRound(id))return '';
+    return '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
+      '<input type="hidden" name="roundId" value="'+htmlText(id)+'"><button name="action" value="preview_round" type="submit">Revisar destinos externos de este mensaje</button></form>';
+  }
   function handleExternal(form,res,section){
     const show=(body,code)=>section(res,'Envíos externos',body+'<p><a href="'+route+'">Volver al grupo</a></p>',code);
     const action=form.get('action');
-    const fields={preview:['destination','text'],preview_set:['text'],confirm:['approvalId','reason'],status:['approvalId'],stop:[]};
+    const fields={preview:['destination','text'],preview_set:['text'],preview_round:['roundId'],confirm:['approvalId','reason'],status:['approvalId'],stop:[]};
     if(!external||typeof principal!=='string'||!principal||!Object.hasOwn(fields,action))return show('<p>Solicitud no autorizada.</p>',403);
     const keys=['token','action',...fields[action]];
     if(keys.some(k=>form.getAll(k).length!==1)||[...form.keys()].some(k=>!keys.includes(k)))return show('<p>Solicitud no autorizada.</p>',403);
     const check=id=>'<p>Recibo: <code>'+htmlText(id)+'</code></p><form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
       '<input type="hidden" name="action" value="status"><input type="hidden" name="approvalId" value="'+htmlText(id)+'">'+
       '<button type="submit">Consultar entrega sin reenviar</button></form>';
-    const review=()=>'<p>Texto exacto:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(latestExternalReview.list[0].text)+'</pre>'+
+    const renderReceiptLink=()=>latestExternalReview.roundId?'<p><a href="'+route+'/'+latestExternalReview.roundId+'">Ver la ronda y sus respuestas</a></p>':'';
+    const review=()=>renderReceiptLink()+'<p>Texto exacto:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(latestExternalReview.list[0].text)+'</pre>'+
       '<p>Estas aprobaciones son independientes. Cambiar el texto requiere una revisión nueva.</p>'+
       latestExternalReview.list.map(d=>'<section><h3>'+htmlText(d.label)+'</h3>'+
         (latestExternalReview.confirmed.has(d.id)?check(d.id):
@@ -89,12 +112,29 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
       }
       if(action==='stop'){latestExternalReview=null;external.setEnabled(false);return show('<p>Envíos externos cortados. Cola cancelada.</p>',200);}
       if(action==='confirm'){
-        const id=external.confirm({id:form.get('approvalId'),approver:principal,reason:form.get('reason')});
+        const draftId=form.get('approvalId');
+        const bound=latestExternalReview?.roundId&&latestExternalReview.list.find(d=>d.id===draftId);
+        if(bound&&(!messages.has(latestExternalReview.roundId)||!group.status(latestExternalReview.roundId)))return show('<p>Ronda no disponible. No se envió nada.</p>',409);
+        const id=external.confirm({id:draftId,approver:principal,reason:form.get('reason')});
+        if(bound){
+          const roundId=latestExternalReview.roundId;
+          if(!externalByRound.has(roundId))externalByRound.set(roundId,new Map());
+          externalByRound.get(roundId).set(bound.destination,id);
+        }
         if(latestExternalReview?.list.some(d=>d.id===id)){
           latestExternalReview.confirmed.add(id);
           return show('<p>En cola. La entrega aún no está confirmada.</p>'+review(),202);
         }
         return show('<p>En cola. La entrega aún no está confirmada.</p>'+check(id),202);
+      }
+      if(action==='preview_round'){
+        const roundId=form.get('roundId');
+        if(!/^[a-f0-9]{32}$/.test(roundId)||!messages.has(roundId)||!group.status(roundId))return show('<p>Ronda no disponible. No se envió nada.</p>',404);
+        const sent=externalByRound.get(roundId);
+        const destinations=external.choices().map(d=>d.key).filter(key=>Object.values(memberDest).includes(key)&&!sent?.has(key));
+        const list=external.previewSet({text:messages.get(roundId),destinationKeys:destinations,requester:principal});
+        latestExternalReview={list,roundId,confirmed:new Set(),expiresAt:now()+300000};
+        return show(review(),200);
       }
       if(action==='preview_set'){
         const list=external.previewSet({text:form.get('text'),destinationKeys:external.choices().map(d=>d.key),requester:principal});
@@ -113,7 +153,7 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     const round = roundId ? group.status(roundId) : null;
     if (roundId && !round) return section(res, 'Grupo trabajo Jarvis', '<p>Envío no disponible. No se reenviará automáticamente.</p><p><a href="' + route + '">Volver al grupo</a></p>', 404);
     const data=snapshot();
-    const transcript=data.messages.map(r=>'<article class="grupo-turno"><p class="grupo-tu">'+escape(r.message)+'</p>'+r.members.map(m=>'<div class="grupo-respuesta"><strong class="grupo-nombre">'+escape(m.name)+'</strong><span class="grupo-etiqueta">'+escape(m.label)+'</span>'+(m.text?'<p class="grupo-texto">'+escape(m.text)+'</p>':'')+'</div>').join('')+'</article>').join('');
+    const transcript=data.messages.map(r=>'<article class="grupo-turno"><p class="grupo-tu">'+escape(r.message)+'</p>'+r.members.map(m=>'<div class="grupo-respuesta"><strong class="grupo-nombre">'+escape(m.name)+'</strong><span class="grupo-etiqueta">'+escape(m.label)+'</span>'+(m.text?'<p class="grupo-texto">'+escape(m.text)+'</p>':'')+'</div>').join('')+reviewRoundForm(r.id)+'</article>').join('');
     return section(res,'Grupo trabajo Jarvis','<div class="grupo-chat"><h2>Grupo trabajo Jarvis</h2><p class="grupo-miembros">'+names+'</p><div id="grupo-hilo" class="grupo-hilo" aria-label="Conversación">'+(transcript||'<p class="grupo-vacio">Envía un mensaje para empezar la conversación.</p>')+'</div>'+sendForm()+externalForm()+'</div>',200,{groupChat:true,css:groupCss});
   }
   return async function handle(req, res, section, escape) {
