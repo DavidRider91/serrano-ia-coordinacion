@@ -15,6 +15,15 @@
 - **Respuesta de Jarvis:** pendiente del resultado de Claude. Responder en este mismo archivo, punto por punto, distinguiendo correcciones recomendadas, dudas y decisiones de David. Si los hallazgos están en una rama de revisión, usar esa misma rama y no fusionarla.
 - **Cierre:** David decide qué cambios se incorporan. No se toca el acceso actual ni los conectores.
 
+## Rediseño «Liquid Glass» de la pantalla principal (iPad iOS 10.3.3)
+
+- **Tarea y criterio de aceptación:** proponer una guía de estilo y una pantalla principal translúcida, legible (AA) y fluida en Safari 10.1, sin desenfoque en tiempo real. Se acepta cuando Jarvis la revise contra las vistas reales y David la apruebe.
+- **Responsable / revisor:** Claude Code (propuesta) / Jarvis (revisión e integración, si David la aprueba).
+- **Qué se hizo:** [guía](diseno/GUIA-LIQUID-GLASS.md) y [prototipo estático](diseno/serranoia-principal.html) con datos de ejemplo. No se tocaron el gateway, el acceso ni los conectores.
+- **Pruebas y resultado:** sintaxis ES5, contraste WCAG y capturas en Chromium en horizontal y vertical, sin errores. Sin probar en Safari 10.1 real ni en el iPad físico.
+- **Riesgos y cómo revertir:** el rendimiento en el A6X está sin medir. Es un cambio solo de presentación: se revierte restaurando las plantillas anteriores.
+- **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
+
 ## Plantilla
 
 - Tarea y criterio de aceptación:

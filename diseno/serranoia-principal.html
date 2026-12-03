@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>Serrano IA</title>
+<!--
+  PROTOTYPE - static main screen for Serrano IA ("Liquid Glass" light, iOS 10.3.3 Safari).
+  All conversations and states are SAMPLE DATA. Nothing is sent anywhere: no fetch, no XHR,
+  no storage. Integration into ipad-gateway is pending (see diseno/GUIA-LIQUID-GLASS.md).
+  Target: Safari 10.1 / WebKit 603 (iPad 4th gen). ES5 only; no flex gap, clamp(), inset,
+  :focus-visible or prefers-color-scheme. No live backdrop blur by default.
+-->
+<style>
+:root{
+  --ink:#111827;          /* primary text */
+  --ink-2:#3F4856;        /* secondary text */
+  --ink-3:#5B6472;        /* tertiary, only >=15px */
+  --accent:#0B57D0;       /* actions and links */
+  --accent-ink:#FFFFFF;
+  --accent-soft:rgba(11,87,208,.12);
+  --ok:#0D6B37;
+  --warn-bg:#FFF4DC; --warn-line:#D9930D; --warn-ink:#4D3200;
+  --danger:#B42318;
+  --glass-hi:rgba(255,255,255,.84);
+  --glass-lo:rgba(255,255,255,.70);
+  --glass-line:rgba(255,255,255,.75);
+  --hairline:rgba(17,24,39,.10);
+  --r-panel:32px; --r-card:22px; --r-bubble:20px; --r-ctl:22px;
+  --sh-1:0 1px 2px rgba(16,24,40,.08);
+  --sh-2:0 4px 12px rgba(16,24,40,.10);
+  --sh-3:0 12px 28px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.08);
+  --edge:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font:17px/1.42 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  color:var(--ink);background:#D7E4F4;
+  -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
+}
+button,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+
+/* Static wallpaper: painted once on its own layer, never animated. */
+.fondo{
+  position:fixed;top:0;left:0;right:0;bottom:0;z-index:0;
+  background:
+    radial-gradient(ellipse at 12% 8%,#F3F7FD 0,rgba(243,247,253,0) 55%),
+    radial-gradient(ellipse at 90% 15%,#DCD3F2 0,rgba(220,211,242,0) 50%),
+    radial-gradient(ellipse at 75% 95%,#CDEBE3 0,rgba(205,235,227,0) 55%),
+    linear-gradient(160deg,#E4EDF8 0%,#CCDCF0 100%);
+  -webkit-transform:translateZ(0);transform:translateZ(0);
+}
+
+/* Glass recipe without blur: two-stop translucent fill + 1px light rim + inner top highlight. */
+.vidrio{
+  background:-webkit-linear-gradient(top,var(--glass-hi),var(--glass-lo));
+  background:linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
+  border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),var(--sh-1);
+}
+.flotante{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),var(--sh-3)}
+/* Optional real blur, OFF by default. Enable only after measuring on the device. */
+.con-desenfoque .lateral{-webkit-backdrop-filter:blur(14px);background:rgba(255,255,255,.62)}
+
+/* Shell. Height is set from window.innerHeight by JS (iOS 10 100vh bug). */
+.app{position:relative;z-index:1;height:100%;display:-webkit-flex;display:flex;padding:var(--edge)}
+
+/* Sidebar */
+.lateral{
+  width:288px;-webkit-flex-shrink:0;flex-shrink:0;margin-right:var(--edge);
+  border-radius:var(--r-panel);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
+  overflow:hidden;
+}
+.marca{padding:22px 22px 10px}
+.marca h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.3px}
+.pastilla{
+  display:inline-block;margin-top:8px;padding:4px 12px 4px 10px;border-radius:999px;
+  background:rgba(13,107,55,.10);color:var(--ok);font-size:13px;line-height:18px;font-weight:600;
+}
+.pastilla:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.lista{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 12px}
+.seccion{margin:14px 10px 6px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.4px}
+.item{
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;min-height:52px;
+  padding:8px 12px;margin-bottom:4px;border-radius:16px;text-align:left;
+}
+.item:active{background:rgba(17,24,39,.06)}
+.item.activo{background:#FFFFFF;box-shadow:var(--sh-2)}
+.avatar{
+  width:36px;height:36px;border-radius:12px;-webkit-flex-shrink:0;flex-shrink:0;margin-right:12px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  font-size:15px;font-weight:700;color:#fff;
+}
+.item b{display:block;font-size:17px;line-height:22px;font-weight:600}
+.item small{display:block;font-size:13px;line-height:18px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .texto{min-width:0;-webkit-flex:1;flex:1}
+.pie{padding:12px 16px 16px;border-top:1px solid var(--hairline)}
+
+/* Main panel */
+.principal{
+  -webkit-flex:1;flex:1;min-width:0;border-radius:var(--r-panel);
+  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;
+}
+.barra{
+  -webkit-flex-shrink:0;flex-shrink:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
+  padding:14px 16px 12px 20px;border-bottom:1px solid var(--hairline);
+}
+.barra .titulo{-webkit-flex:1;flex:1;min-width:0}
+.barra h2{margin:0;font-size:20px;line-height:25px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra p{margin:0;font-size:13px;line-height:18px;color:var(--ink-2)}
+.prototipo{margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink);font-size:12px;font-weight:600;vertical-align:2px}
+.icono{
+  width:44px;height:44px;border-radius:22px;margin-left:8px;-webkit-flex-shrink:0;flex-shrink:0;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  background:rgba(255,255,255,.9);border:1px solid var(--hairline);color:var(--accent);
+}
+.icono:active{background:#EEF3FB}
+.icono svg{width:22px;height:22px}
+#abrirMenu{display:none;margin:0 10px 0 -4px}
+
+.mensajes{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px 8px}
+.msg{max-width:78%;margin-bottom:14px}
+.msg .burbuja{
+  padding:12px 16px;border-radius:var(--r-bubble) var(--r-bubble) var(--r-bubble) 6px;
+  background:#FFFFFF;border:1px solid var(--hairline);white-space:pre-wrap;word-wrap:break-word;
+}
+.msg .meta{font-size:13px;line-height:18px;color:var(--ink-2);margin:0 6px 4px}
+.msg.mio{margin-left:auto}
+.msg.mio .meta{text-align:right}
+.msg.mio .burbuja{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);border-radius:var(--r-bubble) var(--r-bubble) 6px var(--r-bubble)}
+
+/* Approval card: deliberately opaque. A security decision never sits on glass. */
+.aprobacion{
+  max-width:560px;margin:6px 0 18px;padding:16px 18px;border-radius:var(--r-card);
+  background:var(--warn-bg);border:2px solid var(--warn-line);color:var(--warn-ink);box-shadow:var(--sh-2);
+}
+.aprobacion h3{margin:0 0 4px;font-size:17px;line-height:22px;font-weight:700}
+.aprobacion p{margin:0 0 6px;font-size:15px;line-height:21px}
+.aprobacion blockquote{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#FFFFFF;color:var(--ink);font-size:15px;line-height:21px}
+.acciones{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.btn{min-height:44px;padding:10px 20px;border-radius:var(--r-ctl);font-size:17px;font-weight:600;margin:4px 8px 0 0}
+.btn.primario{background:var(--accent);color:var(--accent-ink)}
+.btn.primario:active{background:#0947AA}
+.btn.secundario{background:#FFFFFF;color:var(--danger);border:1px solid rgba(180,35,24,.35)}
+.btn[disabled]{opacity:.5}
+
+/* Floating composer */
+.redactor{-webkit-flex-shrink:0;flex-shrink:0;padding:8px 16px 16px}
+.redactor .caja{
+  display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;
+  padding:6px 6px 6px 18px;border-radius:26px;background:#FFFFFF;border:1px solid var(--hairline);box-shadow:var(--sh-2);
+}
+.redactor textarea{
+  -webkit-flex:1;flex:1;min-height:40px;max-height:160px;padding:9px 8px 9px 0;border:0;outline:0;resize:none;background:transparent;
+  font-size:17px;line-height:22px;-webkit-appearance:none;
+}
+.redactor textarea::-webkit-input-placeholder{color:var(--ink-3)}
+.enviar{width:44px;height:44px;border-radius:22px;background:var(--accent);color:#fff;-webkit-flex-shrink:0;flex-shrink:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.enviar[disabled]{background:#B8C4D6}
+.enviar svg{width:22px;height:22px}
+.nota{margin:6px 8px 0;font-size:12px;line-height:16px;color:var(--ink-2);text-align:center}
+
+/* Focus ring for hardware keyboards (no :focus-visible in Safari 10). */
+button:focus,textarea:focus{outline:none}
+.teclado button:focus{box-shadow:0 0 0 3px rgba(11,87,208,.45)}
+
+.velo{display:none}
+
+/* Portrait (768 px): sidebar becomes a floating drawer over the content. */
+@media (max-width:900px){
+  #abrirMenu{display:-webkit-flex;display:flex}
+  .lateral{
+    position:absolute;top:var(--edge);bottom:var(--edge);left:var(--edge);z-index:3;margin:0;width:300px;
+    -webkit-transform:translate3d(-120%,0,0);transform:translate3d(-120%,0,0);
+    -webkit-transition:-webkit-transform .28s cubic-bezier(.2,.8,.2,1);transition:transform .28s cubic-bezier(.2,.8,.2,1);
+    background:#F7F9FC; /* opaque on purpose: the drawer sits over live text */
+  }
+  .menu-abierto .lateral{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}
+  .velo{position:absolute;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(17,24,39,.22);opacity:0;-webkit-transition:opacity .28s;transition:opacity .28s}
+  .menu-abierto .velo{display:block;opacity:1}
+  .msg{max-width:88%}
+}
+@media (prefers-reduced-motion:reduce){
+  .lateral,.velo{-webkit-transition:none;transition:none}
+}
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true"></div>
+<div class="app" id="app">
+  <div class="velo" id="velo"></div>
+
+  <nav class="lateral vidrio flotante" id="lateral" aria-label="Conversaciones">
+    <div class="marca">
+      <h1>Serrano IA</h1>
+      <span class="pastilla" id="estadoConexion">Conectado · ejemplo</span>
+    </div>
+    <div class="lista" id="lista"></div>
+    <div class="pie">
+      <button class="item" type="button" id="ajustes">
+        <span class="avatar" style="background:#5B6472">⚙︎</span>
+        <span class="texto"><b>Ajustes</b><small>Acceso y apariencia</small></span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="principal vidrio flotante">
+    <header class="barra">
+      <button class="icono" id="abrirMenu" type="button" aria-label="Abrir conversaciones">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="titulo">
+        <h2><span id="titulo">Sala</span><span class="prototipo">Prototipo</span></h2>
+        <p id="subtitulo"></p>
+      </div>
+      <button class="icono" type="button" aria-label="Nueva conversación">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <section class="mensajes" id="mensajes" aria-live="polite"></section>
+
+    <footer class="redactor">
+      <div class="caja">
+        <textarea id="texto" rows="1" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea>
+        <button class="enviar" id="enviar" type="button" aria-label="Enviar" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <p class="nota">Prototipo con datos de ejemplo: no se envía nada.</p>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+
+  /* SAMPLE DATA ONLY. Replace with the gateway's real conversation list when integrating. */
+  var conversaciones=[
+    {id:'sala',nombre:'Sala',color:'#0B57D0',inicial:'S',sub:'Ronda con cuatro agentes',seccion:'Grupo',
+     mensajes:[
+      {de:'David',mio:true,t:'Preparad un resumen del estado del piloto.'},
+      {de:'Jarvis',t:'Resumen listo. Pendiente: la prueba física en el iPad.'},
+      {de:'Claude',t:'Revisado. Sin cambios en el acceso habitual.'},
+      {tipo:'aprobacion',destino:'ChatGPT',t:'Resumen del estado del piloto para revisión externa.'}
+     ]},
+    {id:'qwen',nombre:'Qwen',color:'#6B4FBB',inicial:'Q',sub:'Modelo local',seccion:'Agentes',
+     mensajes:[{de:'Qwen',t:'Hola, David. ¿En qué te ayudo?'}]},
+    {id:'jarvis',nombre:'Jarvis',color:'#0F766E',inicial:'J',sub:'Coordinación',seccion:'Agentes',
+     mensajes:[{de:'Jarvis',t:'Sin avisos nuevos en el buzón.'}]},
+    {id:'chatgpt',nombre:'ChatGPT',color:'#3F4856',inicial:'G',sub:'Salida externa con aprobación',seccion:'Agentes',
+     mensajes:[{de:'ChatGPT',t:'Esperando un borrador autorizado.'}]},
+    {id:'codex',nombre:'Codex',color:'#9A3412',inicial:'X',sub:'Cola separada',seccion:'Agentes',
+     mensajes:[{de:'Codex',t:'Cola vacía.'}]},
+    {id:'claude',nombre:'Claude',color:'#A1461A',inicial:'C',sub:'Revisión',seccion:'Agentes',
+     mensajes:[{de:'Claude',t:'Listo para revisar.'}]}
+  ];
+  var actual=conversaciones[0];
+
+  function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+
+  function pintarLista(){
+    var lista=$('lista'),seccion=null;
+    lista.innerHTML='';
+    conversaciones.forEach(function(c){
+      if(c.seccion!==seccion){seccion=c.seccion;lista.appendChild(el('div','seccion',seccion));}
+      var b=el('button','item'+(c===actual?' activo':''));
+      b.type='button';b.setAttribute('data-id',c.id);
+      if(c===actual)b.setAttribute('aria-current','true');
+      var a=el('span','avatar',c.inicial);a.style.background=c.color;a.setAttribute('aria-hidden','true');
+      var tx=el('span','texto');tx.appendChild(el('b',null,c.nombre));tx.appendChild(el('small',null,c.sub));
+      b.appendChild(a);b.appendChild(tx);lista.appendChild(b);
+    });
+  }
+
+  function tarjetaAprobacion(m){
+    var card=el('div','aprobacion');card.setAttribute('role','group');card.setAttribute('aria-label','Borrador pendiente de autorización');
+    card.appendChild(el('h3',null,'Borrador para '+m.destino));
+    card.appendChild(el('p',null,'Revisa el texto exacto. Solo sale si lo autorizas.'));
+    card.appendChild(el('blockquote',null,m.t));
+    var acc=el('div','acciones');
+    var si=el('button','btn primario','Autorizar este borrador');si.type='button';
+    var no=el('button','btn secundario','Descartar');no.type='button';
+    function cerrar(txt){si.disabled=true;no.disabled=true;card.querySelector('p').textContent=txt;}
+    si.addEventListener('click',function(){cerrar('Autorizado en el prototipo. No se ha enviado nada.');});
+    no.addEventListener('click',function(){cerrar('Descartado.');});
+    acc.appendChild(si);acc.appendChild(no);card.appendChild(acc);
+    return card;
+  }
+
+  function pintarMensajes(){
+    var cont=$('mensajes');cont.innerHTML='';
+    actual.mensajes.forEach(function(m){
+      if(m.tipo==='aprobacion'){cont.appendChild(tarjetaAprobacion(m));return;}
+      var w=el('div','msg'+(m.mio?' mio':''));
+      w.appendChild(el('div','meta',m.de+(m.nota?' · '+m.nota:'')));
+      w.appendChild(el('div','burbuja',m.t));
+      cont.appendChild(w);
+    });
+    cont.scrollTop=cont.scrollHeight;
+    $('titulo').textContent=actual.nombre;
+    $('subtitulo').textContent=actual.sub;
+  }
+
+  function cerrarMenu(){document.body.classList.remove('menu-abierto');}
+
+  $('lista').addEventListener('click',function(e){
+    var b=e.target;
+    while(b&&b!==this&&!b.getAttribute('data-id'))b=b.parentNode;
+    if(!b||b===this)return;
+    for(var i=0;i<conversaciones.length;i++)if(conversaciones[i].id===b.getAttribute('data-id'))actual=conversaciones[i];
+    pintarLista();pintarMensajes();cerrarMenu();
+  });
+  $('abrirMenu').addEventListener('click',function(){document.body.classList.add('menu-abierto');});
+  $('velo').addEventListener('click',cerrarMenu);
+
+  var texto=$('texto'),enviar=$('enviar');
+  function ajustarAltura(){texto.style.height='auto';texto.style.height=Math.min(texto.scrollHeight,160)+'px';enviar.disabled=!/\S/.test(texto.value);}
+  texto.addEventListener('input',ajustarAltura);
+  enviar.addEventListener('click',function(){
+    var v=texto.value.replace(/\s+$/,'');if(!/\S/.test(v))return;
+    actual.mensajes.push({de:'David',mio:true,t:v,nota:'simulación, no enviado'});
+    texto.value='';ajustarAltura();pintarMensajes();
+  });
+
+  /* iOS 10: 100vh includes the toolbar; size the shell from innerHeight. Orientation reports late. */
+  function ajustarAlto(){$('app').style.height=window.innerHeight+'px';}
+  window.addEventListener('resize',ajustarAlto);
+  window.addEventListener('orientationchange',function(){setTimeout(ajustarAlto,300);});
+  ajustarAlto();
+
+  /* Enables :active on iOS Safari. */
+  document.addEventListener('touchstart',function(){},true);
+  /* Focus rings only after keyboard use. */
+  document.addEventListener('keydown',function(e){if(e.keyCode===9)document.body.classList.add('teclado');});
+  document.addEventListener('mousedown',function(){document.body.classList.remove('teclado');});
+
+  pintarLista();pintarMensajes();
+})();
+</script>
+</body>
+</html>
