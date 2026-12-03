@@ -59,6 +59,22 @@ Las fotos de la v3.3 desplegada mostraron cuatro defectos. Solo cambia `liquid-g
 - Las alturas de 690, 672, 653, 954 y 928 px son estimaciones de lo que Safari deja según sus barras, no medidas en este iPad.
 - Qwen y la Sala desplazan la ventana, no su hilo. Con muchos mensajes la página crece a propósito, como antes.
 
+## v3.3.2: la Portada llena el cuadro (2026-12-03, 23:15)
+
+La foto de la v3.3.1 desplegada mostraba la Portada entera, pero con unos 30–40 px vacíos bajo «Historial». Las alturas por tramos (740, 690 y 650 px) dejaban sin usar lo que sobraba dentro de cada tramo. El arreglo tiene dos partes:
+
+- **Alturas por tramos de 8 px:** las tarjetas toman su altura del alto de la ventana en tramos de 8 px, entre 600 y 768 px en horizontal y entre 880 y 1024 px en vertical. Son valores literales con `@media (min-height:…)`, sin `calc`. Lo que sobra dentro de un tramo es como mucho 7 px.
+- **Margen inferior igualado:** el margen bajo «Historial» se reduce en 10 px para igualar el de los lados, y esos 10 px pasan a las tarjetas.
+
+Solo cambia `liquid-glass.css`, con un bloque añadido al final. El cambio está en [`cambios-v332-sobre-v331.diff`](cambios-v332-sobre-v331.diff).
+
+**Comprobado en Chromium:**
+- Margen bajo «Historial» de 21–27 px en horizontal y de 18–24 px en vertical, medido cada 5–6 px de alto de ventana.
+- Sin desplazamiento ni solapes en esas medidas.
+- Las ocho pestañas siguen sin desplazamiento a las siete alturas de referencia.
+- Pruebas: 8/8 y 6/6.
+- Capturas: `capturas/v332-portada-1024x640.png` y `capturas/v332-portada-768x954.png`.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
