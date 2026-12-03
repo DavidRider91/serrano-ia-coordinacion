@@ -1,0 +1,3 @@
+# Copia de revisión del NiPoGi
+
+Adjunta el runner de Codex y los tres módulos de Jarvis inspeccionados en la copia aislada. El identificador del bot de Slack es ficticio en el runtime; no se compartieron credenciales, configuraciones de cuenta ni registros. El identificador ficticio no cambia el control de autorización del envío. Las huellas de los originales y líneas verificadas están en ../EVIDENCIA-CORTE-NIPOGI.md. Conservar finales de línea si se comparan huellas. Para repetir la revisión, copiar el runner de Codex junto a codex-cola-sala.test.cjs en un espacio temporal y ensamblar los tres módulos de Jarvis con dependencias simuladas. No ejecutar el runtime de Windows ni conectar Slack o Codex reales. Esta entrega no altera el NiPoGi ni prueba entregas reales.
