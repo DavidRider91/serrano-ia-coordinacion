@@ -1,0 +1,25 @@
+diff --git a/ipad-gateway.cjs b/ipad-gateway.cjs
+--- a/ipad-gateway.cjs
++++ b/ipad-gateway.cjs
+@@ -151 +151,2 @@
+-  if(req.method==='GET'&&req.url==='/sesion/chatgpt/chat.css')return error(200,groupChatCss,{'Content-Type':'text/css; charset=utf-8'});
++  if(req.method==='GET'&&req.url==='/sesion/chatgpt/chat.css')return error(200,Buffer.concat([groupChatCss,Buffer.from(require('./sala-permanente-0312/presentacion-sala.cjs').css,'utf8')]),{'Content-Type':'text/css; charset=utf-8'});
++  require('./sala-permanente-0312/presentacion-sala.cjs').skinResponse(req,res,'direct');
+diff --git a/serrano-integrado/history-chat.cjs b/serrano-integrado/history-chat.cjs
+--- a/serrano-integrado/history-chat.cjs
++++ b/serrano-integrado/history-chat.cjs
+@@ -305 +305 @@
+- const server=http.createServer(handler);
++ const style=require('../sala-permanente-0312/presentacion-sala.cjs');const server=http.createServer((req,res)=>{style.skinResponse(req,res,'native');return handler(req,res);});
+diff --git a/sala-permanente-0312/startup.cjs b/sala-permanente-0312/startup.cjs
+--- a/sala-permanente-0312/startup.cjs
++++ b/sala-permanente-0312/startup.cjs
+@@ -54 +54 @@
+-   res.end('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><style>'+(options.css||'')+'</style><h1>Serrano IA · Grupo trabajo Jarvis</h1>'+html+(options.groupChat?'<script defer src="/grupo-jarvis/cliente.js"></script>':'')+'</html>');
++   res.end(require('./presentacion-sala.cjs').renderSala(title,html,options));
+diff --git a/sala-permanente-0312/serrano-integrado/grupo-web.cjs b/sala-permanente-0312/serrano-integrado/grupo-web.cjs
+--- a/sala-permanente-0312/serrano-integrado/grupo-web.cjs
++++ b/sala-permanente-0312/serrano-integrado/grupo-web.cjs
+@@ -37 +37 @@
+-    if(!approvalId)return {...m,label:labels[m.state]};
++    if(!approvalId)return {...m,name:m.name==='Ollama'?'Qwen':m.name,label:labels[m.state]};
