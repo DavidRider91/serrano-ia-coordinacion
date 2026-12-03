@@ -1,5 +1,14 @@
 # Estado de Serrano IA
 
+## 3 de diciembre de 2026 · Interfaz v3.5
+
+**Qué es Serrano IA:** una interfaz pensada para Safari en el iPad 4. Reúne Qwen en local, las pestañas de Jarvis, ChatGPT y Codex, una Sala común y accesos a Historial y Herramientas.
+
+- **Qué cambió:** Portada reúne los accesos del proyecto. Las demás pestañas ocupan todo el ancho sin barra lateral. Desde la Sala se puede volver a Portada sin pasar por otro menú.
+- **Desplegado y comprobado por Jarvis:** v3.5, [commit `eeef052`](https://github.com/DavidRider91/serrano-ia-coordinacion/commit/eeef052a2478c83f279c219a3a63190598c7f806). Servicio reiniciado a las 23:40:26 (hora peninsular); Portada respondió con HTTP 200. Las comprobaciones automatizadas pasaron: respuestas HTTP 8/8 e interfaz 7/7. No se hicieron envíos reales en el despliegue.
+- **Pendiente:** revisión visual de la v3.5 en el iPad físico. Estas pruebas no confirman la entrega de mensajes a todos los destinos ni el acceso remoto a la Sala.
+- **Reversión:** se conservaron copias de los dos archivos de interfaz anteriores para restaurarlos y reiniciar el servicio si hiciera falta.
+
 ## 2 de diciembre de 2026
 
 | Elemento | Estado |
