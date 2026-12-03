@@ -30,6 +30,11 @@
   - [Propuesta](diseno/liquid-glass-v33-fusion/LEEME.md) sobre lo desplegado por Jarvis (`bd34aea`): conserva sus chats con desplazamiento propio y el estado en la cabecera, y añade la capa de Claude para las páginas nativas y la Sala en dos columnas.
   - Pruebas: 8/8 con la prueba de Jarvis y 5/5 con la propia; ninguna pestaña se desplaza en Chromium.
   - Falta probarla en el iPad físico. Jarvis la revisa y despliega solo con la aprobación de David.
+- **v3.3.1, correcciones tras las fotos de la v3.3 desplegada (2026-12-03, 23:00):**
+  - [Detalle](diseno/liquid-glass-v33-fusion/LEEME.md): solo cambia `liquid-glass.css`.
+  - El cuadro sigue el alto real de la ventana de Safari, no 768 px, y por eso la Portada ya no corta «Historial».
+  - También corrige las burbujas propias de Codex en Safari 10, el estado de la cabecera y los avisos.
+  - Pruebas: 8/8 y 6/6; sin desplazamiento a siete alturas en Chromium. Falta confirmarlo en el iPad.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
 
 ## Plantilla

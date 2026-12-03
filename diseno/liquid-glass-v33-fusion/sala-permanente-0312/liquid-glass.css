@@ -592,3 +592,103 @@ body{margin:0}
 }
 .lg-main .lg-contenido .home-main .lg-tile-sala,.lg-main .lg-contenido .home-main .lg-tile-qwen{height:272px}
 @media (max-width:900px){.lg-main .lg-contenido .home-main .lg-tile-qwen{height:238px}.lg-main .lg-contenido .home-main .lg-tile-sala{height:262px}}
+
+/* ===== v3.3.1: fixes from the iPad photos (Claude Code, 3 Dec 2026) =====
+   Safari leaves about 672 px (landscape) and 950 px (portrait) below its bars,
+   not 768/1024: the panel follows the real window height instead of 736/992 px. */
+html,body{height:100%}
+.app.lg-app{-webkit-box-sizing:border-box;box-sizing:border-box;height:100%}
+.app.lg-app .lg-main.principal{min-height:100%}
+@media (max-width:900px){.app.lg-app .lg-main.principal{min-height:100%}}
+
+/* Portada tiles scaled to the window height (landscape). */
+.app .lg-main .lg-contenido .home-main .lg-tile small.lg-estado{bottom:14px}
+@media (min-width:901px) and (max-height:739px){
+ .app .lg-main .lg-contenido .home-main .lg-tile{height:184px;padding:16px 18px 14px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:232px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist{height:76px;padding:12px 18px}
+ .app .lg-main .lg-contenido .home-main .lg-tile .avatar{width:44px;height:44px;line-height:44px;font-size:21px;border-radius:13px;margin-bottom:10px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala .avatar{width:56px;height:56px;line-height:56px;font-size:26px;border-radius:16px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist .avatar{margin:0 14px 0 0}
+ .app .lg-main .lg-contenido .home-main .lg-tile .shortcut-label{font-size:20px;line-height:25px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala .shortcut-label{font-size:28px;line-height:34px}
+ .app .lg-main .lg-contenido .home-main .lg-tile .lg-rol{font-size:13px;line-height:18px}
+}
+@media (min-width:901px) and (max-height:689px){
+ .app .lg-main .lg-contenido .home-main .lg-tile{height:172px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:212px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist{height:72px;padding:10px 18px}
+}
+@media (min-width:901px) and (max-height:649px){
+ .app .lg-main .lg-contenido .home-main .lg-tile{height:164px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:190px}
+}
+/* Portada tiles scaled to the window height (portrait). */
+@media (max-width:900px) and (max-height:1000px){
+ .app .lg-main .lg-contenido .home-main .lg-tile,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:214px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala{height:226px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist{height:84px;padding:14px 20px}
+}
+@media (max-width:900px) and (max-height:939px){
+ .app .lg-main .lg-contenido .home-main .lg-tile,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:198px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala{height:206px}
+}
+
+/* Sala thread scaled to the window height. */
+@media (min-width:901px) and (max-height:739px){.lg-main .lg-contenido .lg-sala-conversacion #grupo-hilo{min-height:310px}}
+@media (min-width:901px) and (max-height:689px){.lg-main .lg-contenido .lg-sala-conversacion #grupo-hilo{min-height:290px}}
+@media (min-width:901px) and (max-height:649px){.lg-main .lg-contenido .lg-sala-conversacion #grupo-hilo{min-height:250px}}
+
+/* Own bubbles: Safari 10 paints a square background behind a rounded
+   display:table box, so they are blocks sized to their content. */
+.lg-main .lg-contenido .msg.mine,.lg-main .lg-contenido .line.self,.lg-main .lg-contenido .grupo-tu,.lg-main .lg-contenido #messages .question p{
+ display:block;width:-webkit-fit-content;width:-moz-fit-content;width:fit-content;max-width:78%;margin-left:auto;margin-right:0;
+ -webkit-background-clip:padding-box;background-clip:padding-box}
+
+/* Header status: a quiet chip with a dot, not a button next to «Portada». */
+.lg-main .lg-chat-corner .lg-head-status{position:relative;height:32px;min-height:32px;padding:0 12px 0 26px;margin-right:4px;border-radius:999px;
+ background:rgba(255,255,255,.45);border:1px solid rgba(52,64,80,.16);box-shadow:none;color:#344050;font-size:13px;line-height:30px;font-weight:600}
+.lg-main .lg-chat-corner .lg-head-status:before{content:"";position:absolute;left:11px;top:11px;width:8px;height:8px;border-radius:4px;background:#8A94A3}
+.lg-main .lg-chat-corner .lg-head-status .statusline,.lg-main .lg-chat-corner .lg-head-status .lg-codex-status{line-height:30px}
+
+/* Notices («El envío de consultas está desactivado», Codex errors) as an alert line. */
+.lg-main .lg-contenido #notice:not(:empty),.lg-main .lg-contenido #chat-notice:not(:empty){
+ margin:6px 0;padding:8px 12px 8px 14px;border-radius:12px;background:rgba(255,244,220,.88);border:1px solid rgba(154,90,0,.28);border-left:4px solid #B45309;
+ color:#4D3200;font-size:14px;line-height:19px}
+
+/* Sala, short landscape windows: «Recibo» and its button side by side; tighter spacing. */
+@media (min-width:901px) and (max-height:739px){
+ .lg-main .lg-contenido .lg-sala-externos .lg-sala-titulo{margin-bottom:4px}
+ .lg-main .lg-contenido .lg-sala-externos fieldset{margin-bottom:6px;padding-top:10px}
+ .lg-main .lg-contenido .lg-sala-externos legend{margin-bottom:6px;font-size:13px;line-height:17px}
+ .lg-main .lg-contenido .lg-sala-externos fieldset button{margin-bottom:8px}
+ .lg-main .lg-contenido .lg-sala-externos label{margin-bottom:6px}
+ .lg-main .lg-contenido .lg-sala-externos button[value=stop]{margin-bottom:6px}
+ .lg-main .lg-contenido .lg-sala-externos > form:last-child{white-space:nowrap}
+ .lg-main .lg-contenido .lg-sala-externos > form:last-child label{display:inline-block;vertical-align:bottom;width:44%;margin:0 4% 0 0;white-space:normal}
+ .lg-main .lg-contenido .lg-sala-externos > form:last-child button{display:inline-block;vertical-align:bottom;width:52%;margin:0;padding:4px 6px;font-size:13px;line-height:17px;white-space:normal}
+}
+/* Qwen, short windows: smaller minimum thread so the composer stays inside the card. */
+@media (max-height:739px){.lg-main .lg-contenido #local-thread{min-height:120px}}
+@media (max-height:669px){.lg-main .lg-contenido #local-thread{min-height:100px}}
+/* Portada, portrait under ~940 px. */
+@media (max-width:900px) and (max-height:939px){
+ .app .lg-main .lg-contenido .home-main .lg-tile,.app .lg-main .lg-contenido .home-main .lg-tile-qwen{height:186px;padding:16px 18px 14px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-sala{height:190px}
+ .app .lg-main .lg-contenido .home-main .lg-tile .avatar{width:44px;height:44px;line-height:44px;font-size:21px;border-radius:13px;margin-bottom:10px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist{height:76px;padding:12px 18px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-hist .avatar{margin:0 14px 0 0}
+}
+/* Qwen, short windows: attachment box and «Enviar a Qwen» on one row. */
+@media (max-height:739px){
+ .lg-main .lg-contenido form.composer .attachment{float:left;-webkit-box-sizing:border-box;box-sizing:border-box;width:68%;margin:0}
+ .lg-main .lg-contenido form.composer .attachment + button,.lg-main .lg-contenido form.composer button[type=submit]{float:right;margin:14px 0 0}
+ .lg-main .lg-contenido form.composer:after{content:"";display:table;clear:both}
+}
+/* Portada, short landscape windows: icon beside the name in the three middle tiles,
+   so the role line never runs under the status chip. */
+@media (min-width:901px) and (max-height:739px){
+ .app .lg-main .lg-contenido .home-main .lg-tile-jarvis .avatar,.app .lg-main .lg-contenido .home-main .lg-tile-chatgpt .avatar,.app .lg-main .lg-contenido .home-main .lg-tile-codex .avatar{float:left;margin:0 12px 0 0}
+ .app .lg-main .lg-contenido .home-main .lg-tile-jarvis .shortcut-label,.app .lg-main .lg-contenido .home-main .lg-tile-chatgpt .shortcut-label,.app .lg-main .lg-contenido .home-main .lg-tile-codex .shortcut-label{padding-top:8px}
+ .app .lg-main .lg-contenido .home-main .lg-tile-jarvis .lg-rol,.app .lg-main .lg-contenido .home-main .lg-tile-chatgpt .lg-rol,.app .lg-main .lg-contenido .home-main .lg-tile-codex .lg-rol{clear:left;padding-top:10px}
+}

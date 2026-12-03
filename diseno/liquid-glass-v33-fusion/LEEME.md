@@ -35,6 +35,30 @@ Encargo de David (2026-12-03): comparar la versión de Jarvis con la de Claude C
 - **Contraste:** entre 5,5:1 y 9,4:1.
 - **Capturas:** `capturas/portada-horizontal.png` y `capturas/portada-vertical.png`.
 
+## v3.3.1: correcciones tras las fotos del iPad (2026-12-03, 23:00)
+
+Las fotos de la v3.3 desplegada mostraron cuatro defectos. Solo cambia `liquid-glass.css`: se añade un bloque al final. El módulo `presentacion-sala.cjs` no cambia. El cambio está en [`cambios-v331-sobre-v33.diff`](cambios-v331-sobre-v33.diff).
+
+- **«Historial» cortado en la Portada:**
+  - Causa: el alto mínimo fijo de 736 px (992 px en vertical). Suponía una ventana de 768 px, pero Safari deja unos 672 px bajo sus barras en horizontal y unos 950 px en vertical. El arnés medía a 768 px y no lo detectó.
+  - Ahora el cuadro mide el alto real de la ventana (`html`, `body` y `.app` al 100 %).
+  - Las tarjetas de la Portada, el hilo de la Sala y el formulario de Qwen se escalonan por alto con `@media (max-height:…)`.
+  - Por debajo de 740 px, Jarvis, ChatGPT y Codex llevan el icono junto al nombre, para que el rol no quede bajo el estado.
+- **Burbujas propias con fondo cuadrado en Codex:** Safari 10 no recorta al borde redondeado el fondo de una caja `display:table`. Ahora son bloques ajustados a su contenido (`width:-webkit-fit-content`).
+- **Estado de la cabecera con aspecto de botón:** «Desconectado» y «Acceso cerrado» parecían botones junto a «Portada». Ahora son una etiqueta discreta con punto, de 32 px de alto.
+- **Avisos sin estilo:** «El envío de consultas está desactivado» (ChatGPT) y los errores de Codex van en una línea de aviso ámbar. Solo se muestran si tienen texto (`:not(:empty)`).
+- **Línea azul bajo «Portada» en Codex:** aparece en una foto y no en la siguiente, y no sale de ninguna regla de la CSS. Se trata como algo pasajero; si vuelve a verse, hace falta el HTML de producción de esa zona.
+
+**Comprobado en Chromium con datos de ejemplo:**
+- Sin desplazamiento en Portada, Codex, ChatGPT, Sala, Qwen, Historial, Herramientas y Conversaciones a 1024×768, 1024×690, 1024×672, 1024×653, 768×1024, 768×954 y 768×928.
+- En la Portada, ningún rol ni icono se solapa con su estado en esas siete medidas.
+- Pruebas: 8/8 con la de Jarvis y 6/6 con `prueba-v33.cjs`. La CSS sigue sin variables, `vh`/`vw`, `calc`, `grid` ni `gap`.
+- Capturas: `capturas/v331-ipad-1024x672.png` y `capturas/v331-ipad-768x954.png`.
+
+**Límites:**
+- Las alturas de 690, 672, 653, 954 y 928 px son estimaciones de lo que Safari deja según sus barras, no medidas en este iPad.
+- Qwen y la Sala desplazan la ventana, no su hilo. Con muchos mensajes la página crece a propósito, como antes.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
