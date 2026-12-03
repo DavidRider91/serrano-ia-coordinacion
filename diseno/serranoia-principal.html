@@ -2,40 +2,28 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <title>Sala | Serrano IA</title>
 <!--
-  PROTOTYPE v3 - Sala screen for Serrano IA ("Liquid Glass" light, Safari 10.1 / iPad 4).
+  PROTOTYPE v3.1 - Sala screen for Serrano IA ("Liquid Glass" light, Safari 10.1 / iPad 4).
   NO JAVASCRIPT: the gateway serves pages with CSP default-src 'none' and style-src 'unsafe-inline',
   so all CSS stays inline in this <style> block and every action is a plain form or link.
+  Project rules (approved 2026-12-01): no CSS variables, vh/vw, grid or gap; values are literal.
   SAMPLE DATA ONLY. Forms use method="get" action="#" here; in the gateway they are
   method="post" to the group route with the hidden token (see diseno/GUIA-LIQUID-GLASS.md, section 7).
   Field names, actions and state labels mirror grupo-web.cjs at c902879.
 -->
 <style>
-:root{
-  --ink:#111827; --ink-2:#344050; --ink-3:#5B6472;
-  --accent:#0B57D0; --accent-ink:#FFFFFF;
-  --ok:#0A5A2E; --wait:#7A4B00; --off:#5B6472; --bad:#B42318;
-  --warn-bg:#FFF4DC; --warn-line:#D9930D; --warn-ink:#4D3200;
-  --glass-hi:rgba(255,255,255,.40); --glass-lo:rgba(255,255,255,.26); --glass-line:rgba(255,255,255,.60);
-  --glass-fill:rgba(255,255,255,.66); --sheen:rgba(255,255,255,.34); --divider:rgba(255,255,255,.55);
-  --hairline:rgba(17,24,39,.10);
-  --r-panel:32px; --r-card:22px; --r-bubble:20px; --r-ctl:22px;
-  --sh-1:0 1px 2px rgba(16,24,40,.08); --sh-2:0 4px 12px rgba(16,24,40,.10);
-  --sh-3:0 12px 28px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.08);
-  --edge:16px; --lateral:288px;
-}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{min-height:100%;background:#9DB8E6}
 body{
-  margin:0;min-height:100%;font:17px/1.42 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);
+  margin:0;min-height:100%;font:17px/1.42 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#111827;
   -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
 }
-a{color:var(--accent)}
+a{color:#0B57D0}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -54,35 +42,35 @@ button{cursor:pointer}
 
 /* Glass without blur. */
 .vidrio{
-  background:-webkit-linear-gradient(-45deg,var(--sheen) 0,rgba(255,255,255,0) 38%),-webkit-linear-gradient(top,var(--glass-hi),var(--glass-lo));
-  background:linear-gradient(135deg,var(--sheen) 0,rgba(255,255,255,0) 38%),linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
-  border:1px solid var(--glass-line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),var(--sh-1);
+  background:-webkit-linear-gradient(-45deg,rgba(255,255,255,.34) 0,rgba(255,255,255,0) 38%),-webkit-linear-gradient(top,rgba(255,255,255,.40),rgba(255,255,255,.26));
+  background:linear-gradient(135deg,rgba(255,255,255,.34) 0,rgba(255,255,255,0) 38%),linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,.26));
+  border:1px solid rgba(255,255,255,.60);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),0 1px 2px rgba(16,24,40,.08);
 }
-.flotante{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),var(--sh-3)}
+.flotante{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),0 12px 28px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.08)}
 .con-desenfoque .lateral{-webkit-backdrop-filter:blur(14px)}
 
-/* Shell: normal document scroll (robust with the iOS 10 keyboard). The web clip runs
-   full screen, so 100vh matches the visible area there. */
-.app{position:relative;z-index:1;padding:var(--edge) var(--edge) var(--edge) calc(var(--lateral) + 2 * var(--edge))}
+/* Shell: normal document scroll (robust with the iOS 10 keyboard). The sidebar is fixed
+   with top/bottom offsets; the main panel uses the iPad 4 viewport height in px (no vh). */
+.app{position:relative;z-index:1;padding:16px 16px 16px 320px}
 
 /* Sidebar: sticky in landscape, drawer (:target) in portrait. */
 .lateral{
-  position:fixed;top:var(--edge);bottom:var(--edge);left:var(--edge);z-index:3;width:var(--lateral);
-  border-radius:var(--r-panel);display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;
+  position:fixed;top:16px;bottom:16px;left:16px;z-index:3;width:288px;
+  border-radius:32px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;overflow:hidden;
 }
 .marca{padding:22px 22px 8px}
 .marca h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.3px}
-.marca h1 small{display:block;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);letter-spacing:0}
+.marca h1 small{display:block;font-size:13px;line-height:18px;font-weight:600;color:#344050;letter-spacing:0}
 .lista{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 12px}
-.seccion{margin:14px 10px 6px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.4px}
+.seccion{margin:14px 10px 6px;font-size:13px;line-height:18px;font-weight:600;color:#344050;text-transform:uppercase;letter-spacing:.4px}
 .item{
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:52px;
-  padding:8px 12px;margin-bottom:4px;border-radius:16px;color:var(--ink);text-decoration:none;
+  padding:8px 12px;margin-bottom:4px;border-radius:16px;color:#111827;text-decoration:none;
 }
 a.item:active{background:rgba(255,255,255,.35)}
-.item.activo{background:var(--glass-fill);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),var(--sh-2)}
-.item.apagado b{color:var(--ink-2)} /* no opacity: it would drop text below AA */
+.item.activo{background:rgba(255,255,255,.66);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(16,24,40,.10)}
+.item.apagado b{color:#344050} /* no opacity: it would drop text below AA */
 .item.apagado small{white-space:normal}
 .avatar{
   width:36px;height:36px;border-radius:12px;-webkit-flex-shrink:0;flex-shrink:0;margin-right:12px;
@@ -93,8 +81,8 @@ a.item:active{background:rgba(255,255,255,.35)}
 .av-chatgpt{background:#3F4856}.av-codex{background:#9A3412}.av-claude{background:#8A94A3}.av-hist{background:#5B6472}
 .item .texto{min-width:0;-webkit-flex:1;flex:1}
 .item b{display:block;font-size:17px;line-height:22px;font-weight:600}
-.item small{display:block;font-size:13px;line-height:18px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pie{padding:10px 12px 12px;border-top:1px solid var(--divider)}
+.item small{display:block;font-size:13px;line-height:18px;color:#344050;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pie{padding:10px 12px 12px;border-top:1px solid rgba(255,255,255,.55)}
 
 /* State chips: text always says the state; colour only reinforces it. */
 .estado{
@@ -102,19 +90,19 @@ a.item:active{background:rgba(255,255,255,.35)}
   background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.8);white-space:nowrap;
 }
 .estado:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:currentColor}
-.e-ok{color:var(--ok)} .e-espera{color:var(--wait)} .e-apagado{color:var(--off)} .e-mal{color:var(--bad)}
+.e-ok{color:#0A5A2E} .e-espera{color:#7A4B00} .e-apagado{color:#5B6472} .e-mal{color:#B42318}
 
 /* Main panel */
-.principal{min-height:calc(100vh - 2 * var(--edge));border-radius:var(--r-panel);overflow:hidden}
-.barra{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:14px 16px 12px 20px;border-bottom:1px solid var(--divider)}
+.principal{min-height:736px;border-radius:32px;overflow:hidden} /* iPad 4 landscape: 768 - 2 x 16 */
+.barra{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:14px 16px 12px 20px;border-bottom:1px solid rgba(255,255,255,.55)}
 .barra .titulo{-webkit-flex:1;flex:1;min-width:0}
 .barra h2{margin:0;font-size:20px;line-height:25px;font-weight:600}
-.barra p{margin:0;font-size:13px;line-height:18px;color:var(--ink-2)}
-.prototipo{margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink);font-size:12px;font-weight:600;vertical-align:2px}
+.barra p{margin:0;font-size:13px;line-height:18px;color:#344050}
+.prototipo{margin-left:8px;padding:2px 8px;border-radius:999px;background:#FFF4DC;color:#4D3200;font-size:12px;font-weight:600;vertical-align:2px}
 .icono{
   width:44px;height:44px;border-radius:22px;margin-left:8px;-webkit-flex-shrink:0;flex-shrink:0;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
-  background:rgba(255,255,255,.60);border:1px solid rgba(255,255,255,.75);color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  background:rgba(255,255,255,.60);border:1px solid rgba(255,255,255,.75);color:#0B57D0;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
 }
 .icono:active{background:rgba(255,255,255,.85)}
 .icono svg{width:22px;height:22px}
@@ -123,48 +111,48 @@ a.item:active{background:rgba(255,255,255,.35)}
 .hilo{padding:20px 20px 4px}
 .turno{margin-bottom:22px}
 .msg{max-width:78%;margin-bottom:12px}
-.meta{font-size:13px;line-height:18px;color:var(--ink-2);margin:0 6px 4px}
+.meta{font-size:13px;line-height:18px;color:#344050;margin:0 6px 4px}
 .burbuja{
-  padding:12px 16px;border-radius:var(--r-bubble) var(--r-bubble) var(--r-bubble) 6px;white-space:pre-wrap;word-wrap:break-word;
-  background:var(--glass-fill);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  padding:12px 16px;border-radius:20px 20px 20px 6px;white-space:pre-wrap;word-wrap:break-word;
+  background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
 }
 .msg.mio{margin-left:auto}
 .msg.mio .meta{text-align:right}
 .msg.mio .burbuja{
-  background:-webkit-linear-gradient(top,#1F64D6,var(--accent));background:linear-gradient(180deg,#1F64D6,var(--accent));
-  color:var(--accent-ink);border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
-  border-radius:var(--r-bubble) var(--r-bubble) 6px var(--r-bubble);
+  background:-webkit-linear-gradient(top,#1F64D6,#0B57D0);background:linear-gradient(180deg,#1F64D6,#0B57D0);
+  color:#FFFFFF;border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  border-radius:20px 20px 6px 20px;
 }
-.respuesta .meta b{color:var(--ink);font-weight:600;margin-right:8px}
+.respuesta .meta b{color:#111827;font-weight:600;margin-right:8px}
 .respuesta.sin-texto .burbuja{display:none}
 
 /* Approval: opaque on purpose. One card per destination, exact text shown once. */
 .revision{
-  margin:4px 0 22px;padding:18px;border-radius:var(--r-card);
-  background:var(--warn-bg);border:2px solid var(--warn-line);color:var(--warn-ink);box-shadow:var(--sh-2);
+  margin:4px 0 22px;padding:18px;border-radius:22px;
+  background:#FFF4DC;border:2px solid #D9930D;color:#4D3200;box-shadow:0 4px 12px rgba(16,24,40,.10);
 }
 .revision h3{margin:0 0 4px;font-size:17px;line-height:22px;font-weight:700}
 .revision p{margin:0 0 8px;font-size:15px;line-height:21px}
-.exacto{margin:6px 0 12px;padding:12px 14px;border-radius:14px;background:#FFFFFF;color:var(--ink);font:15px/21px -apple-system,"Helvetica Neue",Arial,sans-serif;white-space:pre-wrap;word-wrap:break-word}
+.exacto{margin:6px 0 12px;padding:12px 14px;border-radius:14px;background:#FFFFFF;color:#111827;font:15px/21px -apple-system,"Helvetica Neue",Arial,sans-serif;white-space:pre-wrap;word-wrap:break-word}
 .destinos{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -6px}
 .destino{
-  -webkit-flex:1 1 240px;flex:1 1 240px;margin:6px;padding:14px;border-radius:18px;background:#FFFFFF;color:var(--ink);
+  -webkit-flex:1 1 240px;flex:1 1 240px;margin:6px;padding:14px;border-radius:18px;background:#FFFFFF;color:#111827;
   border:1px solid rgba(217,147,13,.45);
 }
 .destino h4{margin:0 0 8px;font-size:17px;line-height:22px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 .destino h4 .avatar{width:28px;height:28px;border-radius:9px;font-size:13px;margin-right:10px}
-.destino label{display:block;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
+.destino label{display:block;font-size:13px;line-height:18px;font-weight:600;color:#344050}
 .destino input[type=text]{
   display:block;width:100%;margin:4px 0 10px;padding:10px 12px;min-height:44px;border-radius:12px;
   border:1px solid #7D8796;background:#FFFFFF;font-size:17px;-webkit-appearance:none;
 }
-.recibo{font-size:13px;line-height:18px;color:var(--ink-2);word-wrap:break-word}
-.recibo code{font:13px/18px Menlo,Courier,monospace;color:var(--ink)}
-.btn{display:inline-block;min-height:44px;padding:10px 18px;border-radius:var(--r-ctl);font-size:17px;line-height:22px;font-weight:600;border:0;text-decoration:none;-webkit-appearance:none}
-.btn.primario{background:var(--accent);color:var(--accent-ink)}
+.recibo{font-size:13px;line-height:18px;color:#344050;word-wrap:break-word}
+.recibo code{font:13px/18px Menlo,Courier,monospace;color:#111827}
+.btn{display:inline-block;min-height:44px;padding:10px 18px;border-radius:22px;font-size:17px;line-height:22px;font-weight:600;border:0;text-decoration:none;-webkit-appearance:none}
+.btn.primario{background:#0B57D0;color:#FFFFFF}
 .btn.primario:active{background:#0947AA}
-.btn.secundario{background:#FFFFFF;color:var(--accent);border:1px solid rgba(11,87,208,.35)}
-.btn.peligro{background:#FFFFFF;color:var(--bad);border:1px solid rgba(180,35,24,.4)}
+.btn.secundario{background:#FFFFFF;color:#0B57D0;border:1px solid rgba(11,87,208,.35)}
+.btn.peligro{background:#FFFFFF;color:#B42318;border:1px solid rgba(180,35,24,.4)}
 .btn.ancho{width:100%}
 .revision .cortar{margin-top:8px;padding-top:12px;border-top:1px solid rgba(217,147,13,.35)}
 
@@ -172,19 +160,19 @@ a.item:active{background:rgba(255,255,255,.35)}
 .redactor{padding:4px 16px 16px}
 .caja{
   display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;padding:6px 6px 6px 18px;border-radius:26px;
-  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,var(--sh-2);
+  background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(16,24,40,.10);
 }
 .caja textarea{
   -webkit-flex:1;flex:1;height:64px;padding:9px 8px 9px 0;border:0;outline:0;resize:none;background:transparent;
   font-size:17px;line-height:22px;-webkit-appearance:none;
 }
-.caja textarea::-webkit-input-placeholder{color:var(--ink-3)}
+.caja textarea::-webkit-input-placeholder{color:#5B6472}
 .enviar{
-  width:44px;height:44px;border-radius:22px;border:0;background:var(--accent);color:#fff;-webkit-flex-shrink:0;flex-shrink:0;padding:0;
+  width:44px;height:44px;border-radius:22px;border:0;background:#0B57D0;color:#fff;-webkit-flex-shrink:0;flex-shrink:0;padding:0;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
 }
 .enviar svg{width:22px;height:22px}
-.nota{margin:6px 8px 0;font-size:12px;line-height:16px;color:var(--ink-2);text-align:center}
+.nota{margin:6px 8px 0;font-size:12px;line-height:16px;color:#344050;text-align:center}
 
 button:focus,input:focus,textarea:focus,a:focus{outline:3px solid rgba(11,87,208,.45);outline-offset:2px}
 .caja textarea:focus{outline:none}
@@ -193,7 +181,8 @@ button:focus,input:focus,textarea:focus,a:focus{outline:3px solid rgba(11,87,208
 
 /* Portrait (768 px): opaque drawer opened with #menu (:target), closed with "#". */
 @media (max-width:900px){
-  .app{padding-left:var(--edge)}
+  .app{padding-left:16px}
+  .principal{min-height:992px} /* iPad 4 portrait 1024 - 2 x 16 */
   .abrir-menu{display:-webkit-flex;display:flex}
   .lateral{
     width:300px;background:#F7F9FC;
