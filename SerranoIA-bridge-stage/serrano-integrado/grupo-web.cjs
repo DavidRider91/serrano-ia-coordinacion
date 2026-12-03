@@ -43,6 +43,7 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
       '<div class="grupo-barra"><p id="grupo-estado" class="grupo-presencia" role="status"></p><button id="grupo-enviar" type="submit">Enviar</button></div></form>';
   }
   const htmlText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  let latestExternalReview=null;
   function externalForm() {
     if(!external||typeof principal!=='string'||!principal)return '';
     const lookup='<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
@@ -51,7 +52,9 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     if(!external.isEnabled())return lookup;
     const options=external.choices().map(d=>'<option value="'+htmlText(d.key)+'">'+htmlText(d.label)+'</option>').join('');
     if(!options)return lookup;
-    return '<fieldset><legend>Preparar un envío externo</legend><form method="post" action="'+route+'">'+
+    const together=external.choices().length>1&&external.choices().length<=3&&typeof external.previewSet==='function';
+    const unified=together?'<fieldset><legend>Un texto, una autorización por destino</legend><form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="preview_set"><label>Texto <textarea name="text" required maxlength="4000"></textarea></label><button type="submit">Revisar destinos sin enviar</button></form></fieldset>':'';
+    return unified+'<fieldset><legend>Preparar un envío externo</legend><form method="post" action="'+route+'">'+
       '<input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="preview">'+
       '<label>Destino <select name="destination" required>'+options+'</select></label>'+
       '<label>Texto <textarea name="text" required maxlength="4000"></textarea></label>'+
@@ -62,28 +65,44 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
   function handleExternal(form,res,section){
     const show=(body,code)=>section(res,'Envíos externos',body+'<p><a href="'+route+'">Volver al grupo</a></p>',code);
     const action=form.get('action');
-    const fields={preview:['destination','text'],confirm:['approvalId','reason'],status:['approvalId'],stop:[]};
+    const fields={preview:['destination','text'],preview_set:['text'],confirm:['approvalId','reason'],status:['approvalId'],stop:[]};
     if(!external||typeof principal!=='string'||!principal||!Object.hasOwn(fields,action))return show('<p>Solicitud no autorizada.</p>',403);
     const keys=['token','action',...fields[action]];
     if(keys.some(k=>form.getAll(k).length!==1)||[...form.keys()].some(k=>!keys.includes(k)))return show('<p>Solicitud no autorizada.</p>',403);
     const check=id=>'<p>Recibo: <code>'+htmlText(id)+'</code></p><form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
       '<input type="hidden" name="action" value="status"><input type="hidden" name="approvalId" value="'+htmlText(id)+'">'+
       '<button type="submit">Consultar entrega sin reenviar</button></form>';
+    const review=()=>'<p>Texto exacto:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(latestExternalReview.list[0].text)+'</pre>'+
+      '<p>Estas aprobaciones son independientes. Cambiar el texto requiere una revisión nueva.</p>'+
+      latestExternalReview.list.map(d=>'<section><h3>'+htmlText(d.label)+'</h3>'+
+        (latestExternalReview.confirmed.has(d.id)?check(d.id):
+          '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="confirm"><input type="hidden" name="approvalId" value="'+htmlText(d.id)+'"><label>Motivo <input name="reason" maxlength="120" required></label><button type="submit">Autorizar solo '+htmlText(d.label)+'</button></form>')+'</section>').join('');
     try{
+      if(latestExternalReview&&now()>=latestExternalReview.expiresAt)latestExternalReview=null;
       if(action==='status'){
         const id=form.get('approvalId');
         if(!/^[a-f0-9]{48}$/.test(id))return show('<p>Recibo inválido.</p>',403);
         const state=external.status(id,principal);
         const labels={en_cola:'En cola',despachando:'Entrega sin confirmar',sin_confirmar:'Entrega sin confirmar',no_enviado:'No enviado',entregado:'Entregado',cancelado:'Cancelado antes del envío'};
         const answer=typeof external.answer==='function'?external.answer(id,principal):null;
-        return state?show('<p>'+labels[state]+'</p>'+(answer?'<p>Respuesta:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(answer)+'</pre>':'')+check(id),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
+        return state?show('<p>'+labels[state]+'</p>'+(answer?'<p>Respuesta:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(answer)+'</pre>':'')+(latestExternalReview?.list.some(d=>d.id===id)?review():check(id)),200):show('<p>Recibo no disponible. No se reenviará.</p>',404);
       }
-      if(action==='stop'){external.setEnabled(false);return show('<p>Envíos externos cortados. Cola cancelada.</p>',200);}
+      if(action==='stop'){latestExternalReview=null;external.setEnabled(false);return show('<p>Envíos externos cortados. Cola cancelada.</p>',200);}
       if(action==='confirm'){
         const id=external.confirm({id:form.get('approvalId'),approver:principal,reason:form.get('reason')});
+        if(latestExternalReview?.list.some(d=>d.id===id)){
+          latestExternalReview.confirmed.add(id);
+          return show('<p>En cola. La entrega aún no está confirmada.</p>'+review(),202);
+        }
         return show('<p>En cola. La entrega aún no está confirmada.</p>'+check(id),202);
       }
+      if(action==='preview_set'){
+        const list=external.previewSet({text:form.get('text'),destinationKeys:external.choices().map(d=>d.key),requester:principal});
+        latestExternalReview={list,confirmed:new Set(),expiresAt:now()+300000};
+        return show(review(),200);
+      }
       const d=external.preview({text:form.get('text'),destination:form.get('destination'),requester:principal});
+      latestExternalReview=null;
       return show('<p>Destino: <strong>'+htmlText(d.label)+'</strong></p><p>Texto exacto:</p><pre style="white-space:pre-wrap"><span></span>'+htmlText(d.text)+'</pre><p>Sin adjuntos. Para cambiar el texto o destino, vuelve a preparar el envío.</p>'+
         '<form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'"><input type="hidden" name="action" value="confirm">'+
         '<input type="hidden" name="approvalId" value="'+htmlText(d.id)+'"><label>Motivo breve, sin datos sensibles <input name="reason" required maxlength="120"></label>'+
