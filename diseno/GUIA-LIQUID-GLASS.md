@@ -1,7 +1,7 @@
 # Guía de diseño «Liquid Glass» para Serrano IA en iPad con iOS 10.3.3
 
 **Estado:** propuesta de Claude Code del 3 de diciembre de 2026, pendiente de que Jarvis la revise y de que David decida. No está integrada en `ipad-gateway` ni desplegada.
-**Prototipo:** [`serranoia-principal.html`](serranoia-principal.html). Es un archivo estático con **datos de ejemplo**. No llama a la red y no guarda nada.
+**Prototipo v3:** [`serranoia-principal.html`](serranoia-principal.html), la pantalla de la Sala. Es un archivo estático con **datos de ejemplo** y **sin JavaScript**. No llama a la red y no guarda nada. Los campos, las acciones y los estados reproducen `grupo-web.cjs` en `c902879`.
 
 ## 1. Plataforma de destino y límites
 
@@ -12,8 +12,9 @@ El iPad con iOS 10.3.3 es, previsiblemente, un iPad de 4.ª generación: A6X de 
 | Variables CSS, flexbox, `-apple-system` | Sí | Se usan |
 | `gap` en flexbox, `clamp()`, `inset`, `:focus-visible`, `prefers-color-scheme` | No | No se usan |
 | `-webkit-backdrop-filter` | Sí, pero caro en A6X | Desactivado. Se activa con la clase `con-desenfoque` solo tras medirlo en el iPad |
-| `100vh` | Incluye la barra de Safari | La altura sale de `window.innerHeight` |
-| JavaScript | ES2015 parcial | Solo ES5 y DOM básico, como `herramientas/Serrano-Buzon.html` |
+| `100vh` | Incluye la barra de Safari | Desplazamiento normal del documento. `100vh` solo se usa para la barra lateral, que es correcta en el acceso a pantalla completa |
+| JavaScript | Bloqueado por la CSP del gateway (`default-src 'none'`; `script-src 'self'` solo en el grupo) | Ninguno. Cajón con `:target` y acciones con formularios |
+| CSS externo | Bloqueado (`style-src 'unsafe-inline'` sin `'self'`) | Todo el CSS va en `<style>` dentro de la página |
 | `prefers-reduced-motion` | Sí (Safari 10.1) | Desactiva las transiciones |
 
 ## 2. Cómo se simula el cristal sin desenfoque
@@ -65,19 +66,56 @@ Se usa la pila `-apple-system, "Helvetica Neue"`. En iOS 9 o posterior, `-apple-
 
 ## 6. Estructura y ergonomía
 
-- **Horizontal (1024 px):** barra lateral flotante de 288 px (Grupo: Sala; Agentes: Qwen, Jarvis, ChatGPT, Codex y Claude; Ajustes al pie) junto al panel principal (barra superior, mensajes y redactor flotante).
-- **Vertical (768 px):** la barra lateral se convierte en un cajón opaco con velo, que se abre con el botón de menú y se cierra al elegir o tocar fuera. El cajón es opaco a propósito: el cristal sobre texto vivo resta legibilidad.
-- **Autorización de borradores:** es una tarjeta opaca de aviso con el texto exacto que saldrá y los botones «Autorizar este borrador» y «Descartar». Una decisión de seguridad nunca se muestra sobre cristal. En el prototipo solo cambia su texto local.
-- **Accesibilidad:** `aria-current` en la conversación activa, `aria-live` en los mensajes y anillo de foco solo al usar el tabulador.
+- **Horizontal (1024 px):** barra lateral flotante fija de 288 px y panel principal con desplazamiento normal del documento.
+- **Barra lateral:**
+  - Local: Qwen, con la etiqueta «Local».
+  - Grupo: Sala.
+  - Destinos con autorización: Jarvis, ChatGPT y Codex, con su estado.
+  - Sin conexión: Claude, visible pero sin enlace y con la etiqueta «Apagado».
+  - Al pie: Historial.
+- **Vertical (768 px):** cajón opaco que se abre con `href="#menu"` (`:target`) y se cierra con el velo (`href="#"`). Sin JavaScript.
+- **Hilo:** cada ronda muestra el mensaje propio y una respuesta por miembro con su etiqueta de estado («Ha respondido», «En cola», «Entrega sin confirmar», «No enviado», «Cancelado»). El texto del estado siempre está escrito; el color solo lo refuerza. La respuesta de cada destino aparece en la misma ronda.
+- **Autorización por destino:** tarjeta opaca de aviso con el texto exacto una sola vez, la advertencia de que las aprobaciones son independientes y una tarjeta blanca por destino.
+  - Sin autorizar: «Motivo breve, sin datos sensibles» y «Autorizar solo X».
+  - Ya autorizado: estado, recibo y «Consultar entrega sin reenviar».
+  - Al pie: «Cortar envíos externos y vaciar cola».
+- **Redactor:** formulario `POST` al final del hilo. El botón de la barra lleva a `#redactor`. No es flotante fijo, para evitar los fallos de `position:fixed` con el teclado de iOS 10.
+- **Accesibilidad:**
+  - `aria-current` en la conversación activa y `aria-disabled` en Claude.
+  - Etiquetas visibles en los campos y objetivos de 44 px.
+  - Contornos de foco visibles, sin opacidad reducida en elementos con texto.
 
-## 7. Integración propuesta (no hecha)
+## 7. Correspondencia con el gateway e integración (no hecha)
 
-1. Jarvis compara la estructura con las vistas reales de `ipad-gateway` y decide qué se sustituye.
-2. Se copian los tokens y las clases CSS. Los datos de ejemplo se sustituyen por los del gateway, sin cambiar rutas, la autenticación ni la lógica de autorización.
-3. Se prueba en una copia aislada y luego en Safari del iPad físico: carga, giro, teclado en pantalla, desplazamiento y fluidez del cajón.
-4. **Reversión:** el cambio es solo de presentación; basta restaurar las plantillas y la hoja de estilos anteriores.
+| Prototipo | Gateway (`c902879`) | Cambio |
+| --- | --- | --- |
+| `:root`, `.vidrio`, `.fondo` | CSS en línea de `shell()` y `section()` en `serrano-integrado/history-chat.cjs`, `grupo.css` y `chatgpt.css` | Unificar los tokens en un solo bloque, que se sigue sirviendo en línea |
+| `.lateral` e `.item` | `homeShortcuts()` y `navigation()` (`/destinos`) | Pasar los accesos de la portada a la barra lateral. Mismas rutas |
+| `.turno`, `.msg` y `.estado` | `conversation()` en `grupo-web.cjs` (`grupo-turno`, `grupo-respuesta`, `grupo-etiqueta`) | Solo clases y orden. Las etiquetas salen de `memberView()` |
+| `.revision` y `.destino` | `review()`, `check()` y `reviewRoundForm()` | Envolver cada `<section>` de destino en `.destino`. Mismos campos (`token`, `action`, `approvalId`, `reason`) |
+| `.cortar` | `externalForm()` (`action=stop`) | Solo estilo |
+| `.redactor` | `sendForm()` (`grupo-form`, `message`) | Solo estilo. Conservar `id` y `name` |
+
+1. Jarvis aplica la tabla en una **copia aislada** del gateway, sin cambiar rutas, la autenticación, la CSP, los puentes ni la lógica de autorización. Las pruebas existentes del grupo deben seguir pasando.
+2. Después se prueba en el iPad físico con la lista del punto 9.
+3. **Reversión:** solo cambian cadenas de presentación; basta restaurar las anteriores.
 
 ## 8. Verificación
 
-- **Hecho (Claude Code, 3 de diciembre de 2026):** comprobación de sintaxis del JS sin construcciones ES2015 ni CSS fuera de la tabla del punto 1, cálculo de contraste WCAG y capturas en Chromium a 1024 × 768 y 768 × 1024 (cajón, cambio de conversación y envío simulado), sin errores de consola. En vertical, el cajón translúcido dejaba ver el texto de debajo; se corrigió haciéndolo opaco. Segunda iteración, a petición de David: cristal más transparente; contrastes recalculados y capturas repetidas, sin errores.
-- **Sin verificar:** Safari 10.1 real, rendimiento en el A6X, comportamiento del teclado en pantalla de iOS 10 con el redactor y la opción `con-desenfoque`. Chromium no reproduce WebKit 603.
+- **v1 y v2 (Claude Code, 3 de diciembre de 2026):** capturas en Chromium, contraste AA y cristal más transparente a petición de David.
+- **v3 (Claude Code, 3 de diciembre de 2026):**
+  - Servido desde 127.0.0.1 con la CSP del gateway: cero scripts y ningún error de consola ni de CSP en Chromium a 1024 × 768 y 768 × 1024.
+  - El cajón se abre con `#menu` y se cierra con el velo. En desplazamiento real, el fondo y la barra lateral se mantienen.
+  - Contraste recalculado: etiquetas de estado de 5,2:1 a 7,3:1; borde de los campos 3,6:1.
+  - La fila de Claude con opacidad reducida daba 2,3:1; se corrigió quitando la opacidad.
+- **Sin verificar:** Safari 10.1 real, rendimiento en el A6X, teclado de iOS 10 y el flujo real de autorización. Chromium no reproduce WebKit 603.
+
+## 9. Lista de comprobación en el iPad físico
+
+1. Abrir la Sala desde el icono de pantalla completa. El fondo y los paneles se ven sin cortes.
+2. Girar el iPad en las dos direcciones. En vertical aparece el botón de menú; el cajón se abre, se cierra con el velo y no deja texto visible a través.
+3. Desplazar un hilo largo: va fluido y sin saltos de la barra lateral.
+4. Escribir en «Escribe al grupo…» y en un «Motivo». El teclado no tapa el campo activo y la página no queda desplazada al cerrarlo.
+5. Autorizar un solo destino con el texto exacto. Solo cambia ese destino, aparece su recibo y «Consultar entrega sin reenviar» no reenvía.
+6. La respuesta llega a la misma ronda con «Ha respondido». Claude se ve apagado y no se puede tocar.
+7. Anotar cualquier lentitud al girar o al abrir el cajón, y probar `con-desenfoque` solo si todo lo anterior va fluido.

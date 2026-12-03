@@ -19,7 +19,7 @@
 
 - **Tarea y criterio de aceptación:** proponer una guía de estilo y una pantalla principal translúcida, legible (AA) y fluida en Safari 10.1, sin desenfoque en tiempo real. Se acepta cuando Jarvis la revise contra las vistas reales y David la apruebe.
 - **Responsable / revisor:** Claude Code (propuesta) / Jarvis (revisión e integración, si David la aprueba).
-- **Qué se hizo:** [guía](diseno/GUIA-LIQUID-GLASS.md) y [prototipo estático](diseno/serranoia-principal.html) con datos de ejemplo. No se tocaron el gateway, el acceso ni los conectores.
+- **Qué se hizo:** [guía](diseno/GUIA-LIQUID-GLASS.md) y [prototipo estático](diseno/serranoia-principal.html) con datos de ejemplo. El v3 no usa JavaScript, cumple la CSP del gateway y tiene autorización por destino, Claude apagado y una tabla de correspondencia con las plantillas de `c902879`. No se tocaron el gateway, el acceso ni los conectores.
 - **Pruebas y resultado:** sintaxis ES5, contraste WCAG y capturas en Chromium en horizontal y vertical, sin errores. Sin probar en Safari 10.1 real ni en el iPad físico.
 - **Riesgos y cómo revertir:** el rendimiento en el A6X está sin medir. Es un cambio solo de presentación: se revierte restaurando las plantillas anteriores.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
