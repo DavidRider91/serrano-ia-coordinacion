@@ -6,15 +6,15 @@ const keyPattern = /^[a-f0-9]{32}$/;
 
 // Only the existing trusted receiver supplies these dependencies.
 // publish uses its existing identity and reply encoder, with no transport retry.
-function createReturn({ dir, channel, readParent, verifyRequest, hasReply, prepareReply, publish, now = Date.now }) {
+function createReturn({ dir, channel, readParent, verifyRequest, hasReply, prepareReply, publish, now = Date.now, requireExistingStore = false }) {
   if (!path.isAbsolute(dir) || !channel) throw new TypeError('Persistent directory and fixed channel required');
   return async function handle({ channel: incoming, thread, wire }) {
-    if (incoming !== channel || !ts.test(thread) || typeof wire !== 'string') return 'ignored';
+    if (incoming !== channel || (typeof thread !== 'string' || !ts.test(thread)) || typeof wire !== 'string') return 'ignored';
     if (await readParent(channel, thread) !== wire) return 'ignored';
     const request = verifyRequest(wire, now());
-    if (!request || !keyPattern.test(request.key)) return 'ignored';
+    if (!request || typeof request.key !== 'string' || !keyPattern.test(request.key)) return 'ignored';
     if (await hasReply(channel, thread, request.key)) return 'already-replied';
-    await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    if (!requireExistingStore) await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     if (verifyRequest(wire, now())?.key !== request.key) return 'ignored';
     let marker;
     try {
