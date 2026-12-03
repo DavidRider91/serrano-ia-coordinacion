@@ -166,6 +166,28 @@ El cambio respecto a la v3.4 está en [`cambios-v35-sobre-v34.diff`](cambios-v35
 - Pruebas: 8/8 y 7/7.
 - Captura: `capturas/v36-portada-1024x672-768x954.png`.
 
+## v3.7: la Sala sale siempre con el marco Liquid Glass (2026-12-04, 00:15)
+
+**Por qué:** en la foto de las 00:06, la Sala aparecía con el diseño antiguo: cabecera «Serrano IA 2.0», botones «Portada / Ollama local / Hablar con / Herramientas» y «Grupo trabajo Jarvis» dos veces. Es exactamente la envoltura nativa `section()` de `history-chat.cjs`. La página llegó al iPad sin pasar por `renderSala`, y `pageFor` no reconocía `/grupo-jarvis` como página nativa, así que `skinResponse` la dejaba tal cual.
+
+**Causa probable, sin confirmar:** no sé por qué producción sirve ahora la Sala por la ruta nativa. A las 23:17 se veía con el marco. El cableado que llama a `renderSala` no está en este repositorio, así que Jarvis debe confirmarlo.
+
+**Qué cambia, solo en `presentacion-sala.cjs`:**
+- **`pageFor`:** con fuente nativa, reconoce `GET /grupo-jarvis`, `POST /grupo-jarvis` y `GET /grupo-jarvis/<32 hex>` (la revisión).
+- **`decorateHtml`:** si la Sala llega con la envoltura nativa, quita la cabecera, la botonera y el `<h1>` antiguos. Monta la Sala igual que `renderSala`: título «Sala», «Escribir» y «Portada», y las dos columnas con «Envíos externos».
+- **CSS de la envoltura nativa:** se descartan sus reglas, que añadían 28 px a la cabecera y 8 px al formulario. Se conservan los estilos del grupo, que empiezan en `.grupo-chat{`. Si no se pueden separar, se usa `lg-wide` como respaldo.
+- **Sin doble marco:** una página ya enmarcada por `renderSala` no se toca.
+- **Sin cambios en:** `liquid-glass.css`, la prueba de Jarvis y el `cliente.js` de la Sala, que se conserva.
+- **Diff:** [`cambios-v37-sobre-v36.diff`](cambios-v37-sobre-v36.diff).
+
+**Comprobado en Chromium**, con el arnés sirviendo la Sala desde la app nativa, con envíos externos activos:
+- **Mismo resultado que `renderSala`:** las cajas miden y se colocan igual, píxel a píxel, a 1024×672.
+- **Desplazamiento:** ninguno a 640, 672 y 760 de alto en horizontal, ni a 768×950. Siguen los desbordes ya aceptados: por debajo de 640 px en horizontal y a 768×876.
+- **Pruebas:** `prueba-respuestas.cjs` 8/8 y `prueba-v33.cjs` 8/8. La comprobación nueva falla con el módulo de la v3.6, como se espera.
+- **Capturas:** `capturas/v37-sala-ruta-nativa-1024x672.png` y `capturas/v37-sala-ruta-nativa-768x950.png`.
+
+**Visto de paso, sin tocar:** la CSP de `section()` nativa termina en `base-uri 'none` sin la comilla final, así que el navegador ignora `base-uri`. Es código de Jarvis y queda anotado para él.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:

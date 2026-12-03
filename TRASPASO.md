@@ -40,6 +40,11 @@
   - Distribución: arriba los cuatro chats y debajo Sala, Historial y Herramientas.
   - Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 7/7.
   - Aplicada; confirmada con la foto de la Portada en horizontal de las 00:01. Falta la Portada en vertical.
+- **v3.7 (2026-12-04, 00:15), propuesta sin aplicar:**
+  - [Detalle](diseno/liquid-glass-v33-fusion/LEEME.md). La foto de las 00:06 muestra la Sala con el diseño nativo antiguo («Serrano IA 2.0»).
+  - El módulo ahora también enmarca la Sala cuando la sirve la app nativa, igual que `renderSala`. Solo cambia `presentacion-sala.cjs`.
+  - Pruebas: 8/8 y 8/8; el resultado es idéntico al de `renderSala` en Chromium.
+  - Falta que Jarvis confirme por qué producción dejó de usar `renderSala` para la Sala y la foto en el iPad.
 - **v3.5 (2026-12-03, 23:45; aplicada, confirmada con la foto de Jarvis de las 00:02):** ninguna pestaña muestra la barra lateral; cada una ocupa todo el ancho y vuelve con «Portada», que se añade también a la Sala. Cambian `presentacion-sala.cjs` y `liquid-glass.css`, y una línea de la prueba de Jarvis, que antes comprobaba el botón «Menú». Pruebas: 8/8 y 7/7.
 - **v3.4 (2026-12-03, 23:35, aplicada; foto de las 23:32):** la Portada pasa a ser un solo cuadro a todo el ancho, sin barra lateral ni «Menú», con el título «Serrano IA» y una tarjeta nueva para «Herramientas». Cambian `presentacion-sala.cjs` y `liquid-glass.css`. Pruebas: 8/8 y 7/7.
 - **v3.3.3 (2026-12-03, 23:25):** el hilo de la Sala y el de Qwen crecen hasta llevar el formulario al pie del cuadro, con tramos de 8 px de alto de ventana. Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 6/6.

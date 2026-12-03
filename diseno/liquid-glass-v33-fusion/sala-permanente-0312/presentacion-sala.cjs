@@ -12,12 +12,15 @@ const direct={
 function pageFor(req,source){
  const u=req.url||'';
  if(source==='direct')return req.method==='GET'?direct[u]:null;
- if(req.method==='POST')return u==='/consultar'?['Qwen','/sesion/ollama']:u==='/historial/buscar'?['Historial','/historial']:null;
+ if(req.method==='POST')return u==='/consultar'?['Qwen','/sesion/ollama']:u==='/historial/buscar'?['Historial','/historial']:u==='/grupo-jarvis'?['Sala','/grupo-jarvis',true]:null;
  if(req.method!=='GET')return null;
  if(u==='/')return ['Portada','/'];
  if(u==='/historial')return ['Historial','/historial'];
  if(u==='/herramientas')return ['Herramientas','/herramientas'];
  if(u==='/destinos')return ['Conversaciones','/destinos'];
+ // The native app can also serve the Sala in its legacy shell; frame it too.
+ if(u==='/grupo-jarvis')return ['Sala','/grupo-jarvis',true];
+ if(/^\/grupo-jarvis\/[a-f0-9]{32}$/.test(u))return ['Sala','/grupo-jarvis',false];
  if(u==='/sesion/ollama'||/^\/(?:sesion\/ollama)?\?/.test(u)||/^\/estado\/[a-f0-9]{48}$/.test(u))return ['Qwen','/sesion/ollama'];
  if(direct[u])return direct[u];
  return /^\/sesion\/(equipo|work)$/.test(u)?['Conversación','/destinos']:null;
@@ -107,6 +110,14 @@ function compactChat(inner,agent){
  const note=agent==='jarvis'?'Canal privado de Slack. No se env&iacute;an historial ni adjuntos.':'API de OpenAI. Solo se env&iacute;a el mensaje nuevo.';
  return inner.replace(head[0],'').replace(/<\/form>/i,'</form><p class="lg-chat-note">'+note+'</p>');
 }
+// The legacy shell wraps the group page in <main><nav>…</nav><h1>…</h1>…</main>:
+// keep only the group content and frame it as renderSala does.
+function nativeSala(inner,info){
+ const m=/^([\s\S]*?)<main\b[^>]*>[\s\S]*?<\/h1\s*>([\s\S]*)<\/main\s*>([\s\S]*)$/i.exec(inner);
+ if(!m||m[1].replace(/<header\b[\s\S]*?<\/header\s*>/i,'').trim())return null;
+ const main=info[2]===true;
+ return frame('Sala','/grupo-jarvis',main?salaColumns(m[2]):m[2],{groupChat:main})+m[3];
+}
 function decorateHtml(html,info,from,presentation){
  const i=/<body(?:\s[^<>]*)?>/i.exec(html);
  const end=/<\/body\s*>\s*<\/html\s*>\s*$/i.exec(html);
@@ -118,6 +129,15 @@ function decorateHtml(html,info,from,presentation){
  const open=i[0].replace(/\bclass=(["'])(.*?)\1/i,(_,quote,str)=>'class='+quote+str+' lg-wide'+quote);
  const body=/<body(?:\s[^<>]*)?>/i.test(open)&&/\bclass=/i.test(open)?open:open.slice(0,-1)+' class="lg-wide">';
  let inner=html.slice(i.index+i[0].length,end.index);
+ if(info[1]==='/grupo-jarvis'&&from==='native'){
+  const sala=nativeSala(inner,info);
+  // Drop the legacy shell's own rules (they pad the header and the form) and
+  // keep the group styles, which start at «.grupo-chat{», as renderSala does.
+  // If they cannot be told apart, «lg-wide» lets the frame override them.
+  if(sala===null)return html;
+  const salaHead=decoratedHead.replace(/<style>[^<]*?(\.grupo-chat\{)/i,'<style>$1');
+  return salaHead+(salaHead===decoratedHead?body:'<body>')+sala+html.slice(end.index);
+ }
  const codex=info[1]==='/sesion/codex';
  const agent=info[1]==='/sesion/jarvis'?'jarvis':info[1]==='/sesion/chatgpt'?'chatgpt':'';
  if(codex)inner=compactCodex(inner,info[0]!=='Codex');
