@@ -17,17 +17,20 @@
 <style>
 :root{
   --ink:#111827;          /* primary text */
-  --ink-2:#3F4856;        /* secondary text */
+  --ink-2:#344050;        /* secondary text, >=5.9:1 on the thinnest glass */
   --ink-3:#5B6472;        /* tertiary, only >=15px */
   --accent:#0B57D0;       /* actions and links */
   --accent-ink:#FFFFFF;
   --accent-soft:rgba(11,87,208,.12);
-  --ok:#0D6B37;
+  --ok:#0A5A2E;
   --warn-bg:#FFF4DC; --warn-line:#D9930D; --warn-ink:#4D3200;
   --danger:#B42318;
-  --glass-hi:rgba(255,255,255,.84);
-  --glass-lo:rgba(255,255,255,.70);
-  --glass-line:rgba(255,255,255,.75);
+  --glass-hi:rgba(255,255,255,.40);  /* panel, top */
+  --glass-lo:rgba(255,255,255,.26);  /* panel, bottom: contrast is computed on this */
+  --glass-line:rgba(255,255,255,.60);
+  --glass-fill:rgba(255,255,255,.66); /* bubbles and active item */
+  --sheen:rgba(255,255,255,.34);
+  --divider:rgba(255,255,255,.55);
   --hairline:rgba(17,24,39,.10);
   --r-panel:32px; --r-card:22px; --r-bubble:20px; --r-ctl:22px;
   --sh-1:0 1px 2px rgba(16,24,40,.08);
@@ -39,7 +42,7 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{
   font:17px/1.42 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;
-  color:var(--ink);background:#D7E4F4;
+  color:var(--ink);background:#9DB8E6;
   -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
 }
 button,textarea{font:inherit;color:inherit}
@@ -49,23 +52,25 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .fondo{
   position:fixed;top:0;left:0;right:0;bottom:0;z-index:0;
   background:
-    radial-gradient(ellipse at 12% 8%,#F3F7FD 0,rgba(243,247,253,0) 55%),
-    radial-gradient(ellipse at 90% 15%,#DCD3F2 0,rgba(220,211,242,0) 50%),
-    radial-gradient(ellipse at 75% 95%,#CDEBE3 0,rgba(205,235,227,0) 55%),
-    linear-gradient(160deg,#E4EDF8 0%,#CCDCF0 100%);
+    radial-gradient(ellipse at 10% 6%,#EEF3FC 0,rgba(238,243,252,0) 45%),
+    radial-gradient(ellipse at 92% 12%,#B4A2EA 0,rgba(180,162,234,0) 50%),
+    radial-gradient(ellipse at 70% 98%,#8CCFBE 0,rgba(140,207,190,0) 55%),
+    radial-gradient(ellipse at 20% 90%,#F6D7C3 0,rgba(246,215,195,0) 40%),
+    linear-gradient(160deg,#B9CDEF 0%,#8EAEE0 100%);
   -webkit-transform:translateZ(0);transform:translateZ(0);
 }
 
-/* Glass recipe without blur: two-stop translucent fill + 1px light rim + inner top highlight. */
+/* Glass recipe without blur: diagonal static sheen + thin translucent fill + light rim
+   + inner top highlight and faint bottom reflection. Everything is painted once. */
 .vidrio{
-  background:-webkit-linear-gradient(top,var(--glass-hi),var(--glass-lo));
-  background:linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
+  background:-webkit-linear-gradient(-45deg,var(--sheen) 0,rgba(255,255,255,0) 38%),-webkit-linear-gradient(top,var(--glass-hi),var(--glass-lo));
+  background:linear-gradient(135deg,var(--sheen) 0,rgba(255,255,255,0) 38%),linear-gradient(180deg,var(--glass-hi),var(--glass-lo));
   border:1px solid var(--glass-line);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),var(--sh-1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),var(--sh-1);
 }
-.flotante{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),var(--sh-3)}
+.flotante{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),var(--sh-3)}
 /* Optional real blur, OFF by default. Enable only after measuring on the device. */
-.con-desenfoque .lateral{-webkit-backdrop-filter:blur(14px);background:rgba(255,255,255,.62)}
+.con-desenfoque .lateral{-webkit-backdrop-filter:blur(14px)}
 
 /* Shell. Height is set from window.innerHeight by JS (iOS 10 100vh bug). */
 .app{position:relative;z-index:1;height:100%;display:-webkit-flex;display:flex;padding:var(--edge)}
@@ -80,7 +85,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .marca h1{margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.3px}
 .pastilla{
   display:inline-block;margin-top:8px;padding:4px 12px 4px 10px;border-radius:999px;
-  background:rgba(13,107,55,.10);color:var(--ok);font-size:13px;line-height:18px;font-weight:600;
+  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);color:var(--ok);font-size:13px;line-height:18px;font-weight:600;
 }
 .pastilla:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
 .lista{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 12px}
@@ -89,8 +94,8 @@ button{border:0;background:none;padding:0;cursor:pointer}
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;min-height:52px;
   padding:8px 12px;margin-bottom:4px;border-radius:16px;text-align:left;
 }
-.item:active{background:rgba(17,24,39,.06)}
-.item.activo{background:#FFFFFF;box-shadow:var(--sh-2)}
+.item:active{background:rgba(255,255,255,.35)}
+.item.activo{background:var(--glass-fill);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),var(--sh-2)}
 .avatar{
   width:36px;height:36px;border-radius:12px;-webkit-flex-shrink:0;flex-shrink:0;margin-right:12px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
@@ -99,7 +104,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .item b{display:block;font-size:17px;line-height:22px;font-weight:600}
 .item small{display:block;font-size:13px;line-height:18px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .texto{min-width:0;-webkit-flex:1;flex:1}
-.pie{padding:12px 16px 16px;border-top:1px solid var(--hairline)}
+.pie{padding:12px 16px 16px;border-top:1px solid var(--divider)}
 
 /* Main panel */
 .principal{
@@ -108,7 +113,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 }
 .barra{
   -webkit-flex-shrink:0;flex-shrink:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
-  padding:14px 16px 12px 20px;border-bottom:1px solid var(--hairline);
+  padding:14px 16px 12px 20px;border-bottom:1px solid var(--divider);
 }
 .barra .titulo{-webkit-flex:1;flex:1;min-width:0}
 .barra h2{margin:0;font-size:20px;line-height:25px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -117,9 +122,9 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .icono{
   width:44px;height:44px;border-radius:22px;margin-left:8px;-webkit-flex-shrink:0;flex-shrink:0;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
-  background:rgba(255,255,255,.9);border:1px solid var(--hairline);color:var(--accent);
+  background:rgba(255,255,255,.60);border:1px solid rgba(255,255,255,.75);color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
 }
-.icono:active{background:#EEF3FB}
+.icono:active{background:rgba(255,255,255,.85)}
 .icono svg{width:22px;height:22px}
 #abrirMenu{display:none;margin:0 10px 0 -4px}
 
@@ -127,12 +132,12 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .msg{max-width:78%;margin-bottom:14px}
 .msg .burbuja{
   padding:12px 16px;border-radius:var(--r-bubble) var(--r-bubble) var(--r-bubble) 6px;
-  background:#FFFFFF;border:1px solid var(--hairline);white-space:pre-wrap;word-wrap:break-word;
+  background:var(--glass-fill);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);white-space:pre-wrap;word-wrap:break-word;
 }
 .msg .meta{font-size:13px;line-height:18px;color:var(--ink-2);margin:0 6px 4px}
 .msg.mio{margin-left:auto}
 .msg.mio .meta{text-align:right}
-.msg.mio .burbuja{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);border-radius:var(--r-bubble) var(--r-bubble) 6px var(--r-bubble)}
+.msg.mio .burbuja{background:-webkit-linear-gradient(top,#1F64D6,var(--accent));background:linear-gradient(180deg,#1F64D6,var(--accent));color:var(--accent-ink);border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);border-radius:var(--r-bubble) var(--r-bubble) 6px var(--r-bubble)}
 
 /* Approval card: deliberately opaque. A security decision never sits on glass. */
 .aprobacion{
@@ -153,7 +158,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .redactor{-webkit-flex-shrink:0;flex-shrink:0;padding:8px 16px 16px}
 .redactor .caja{
   display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;
-  padding:6px 6px 6px 18px;border-radius:26px;background:#FFFFFF;border:1px solid var(--hairline);box-shadow:var(--sh-2);
+  padding:6px 6px 6px 18px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,var(--sh-2);
 }
 .redactor textarea{
   -webkit-flex:1;flex:1;min-height:40px;max-height:160px;padding:9px 8px 9px 0;border:0;outline:0;resize:none;background:transparent;
@@ -161,7 +166,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 }
 .redactor textarea::-webkit-input-placeholder{color:var(--ink-3)}
 .enviar{width:44px;height:44px;border-radius:22px;background:var(--accent);color:#fff;-webkit-flex-shrink:0;flex-shrink:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
-.enviar[disabled]{background:#B8C4D6}
+.enviar[disabled]{background:#7F93B3}
 .enviar svg{width:22px;height:22px}
 .nota{margin:6px 8px 0;font-size:12px;line-height:16px;color:var(--ink-2);text-align:center}
 

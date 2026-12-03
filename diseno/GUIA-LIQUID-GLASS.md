@@ -18,28 +18,29 @@ El iPad con iOS 10.3.3 es, previsiblemente, un iPad de 4.ª generación: A6X de 
 
 ## 2. Cómo se simula el cristal sin desenfoque
 
-1. **Fondo estático:** degradados suaves en una capa fija (`.fondo`) que se pinta una sola vez y nunca se anima.
-2. **Superficie de cristal (`.vidrio`):** degradado blanco del 84 % al 70 % de opacidad, borde de 1 px blanco al 75 % y brillo interior superior (`inset 0 1px 0`).
-3. **Flotación (`.flotante`):** sombra de nivel 3, solo en los dos paneles grandes. Las burbujas no llevan sombra.
-4. **Contenido legible:** las burbujas, el redactor y la tarjeta de autorización son opacos. El cristal se limita al marco y la navegación.
-5. **Rendimiento:** solo se animan `transform` y `opacity`, en el cajón vertical. No se anima ninguna sombra ni ningún degradado.
+1. **Fondo estático y con color:** degradados amplios (azul, violeta, menta y melocotón) en una capa fija (`.fondo`) que se pinta una sola vez y nunca se anima. Sin color detrás, la transparencia no se percibe. Sin detalle fino, el texto no compite con el fondo.
+2. **Superficie de cristal (`.vidrio`):** degradado blanco del 40 % al 26 % de opacidad, un reflejo diagonal estático en la esquina superior, borde de 1 px blanco al 60 %, brillo interior superior y un reflejo tenue en el borde inferior.
+3. **Capas interiores translúcidas:** las burbujas y el elemento activo son blancos al 66 %, los botones de icono al 60 % y el redactor al 78 %, todos con brillo superior. La burbuja propia es un degradado azul opaco.
+4. **Flotación (`.flotante`):** sombra de nivel 3, solo en los dos paneles grandes. Las burbujas no llevan sombra exterior.
+5. **Excepciones opacas:** la tarjeta de autorización y el cajón en vertical, porque se superponen a texto vivo o piden una decisión de seguridad.
+6. **Rendimiento:** solo se animan `transform` y `opacity`, en el cajón vertical. No se anima ninguna sombra ni ningún degradado.
 
 ## 3. Paleta
 
-Los contrastes WCAG están calculados sobre el peor caso: el cristal al 70 % sobre el tono más oscuro del fondo, que da `#F0F4FA`.
+Los contrastes WCAG están calculados sobre el peor caso: la parte más fina del cristal (26 %) sobre los tonos más oscuros del fondo (`#8EAEE0` y `#B4A2EA`).
 
 | Token | Valor | Uso | Contraste |
 | --- | --- | --- | --- |
-| `--ink` | `#111827` | Texto principal | 16,1:1 |
-| `--ink-2` | `#3F4856` | Texto secundario y metadatos | 8,4:1 |
-| `--ink-3` | `#5B6472` | Marcadores de posición (≥ 15 px) | 5,4:1 |
-| `--accent` | `#0B57D0` | Acciones y burbuja propia | 5,8:1 sobre cristal; blanco sobre acento 6,4:1 |
-| `--ok` | `#0D6B37` | Estado conectado | 5,2:1 sobre su pastilla |
+| `--ink` | `#111827` | Texto principal | 9,9:1 sobre cristal; 14,7:1 en burbujas |
+| `--ink-2` | `#344050` | Texto secundario y metadatos | 5,9:1 sobre cristal; 8,7:1 en burbujas |
+| `--ink-3` | `#5B6472` | Marcador de posición del redactor (≥ 15 px) | 5,3:1 |
+| `--accent` | `#0B57D0` | Acciones y burbuja propia | 5,1:1 en botones de icono; blanco sobre la burbuja (`#1F64D6` → `#0B57D0`) ≥ 5,4:1 |
+| `--ok` | `#0A5A2E` | Estado conectado | 6,5:1 sobre su pastilla |
 | `--warn-bg` / `--warn-line` / `--warn-ink` | `#FFF4DC` / `#D9930D` / `#4D3200` | Autorización y etiqueta «Prototipo» | 10,9:1 |
 | `--danger` | `#B42318` | Descartar | 6,6:1 sobre blanco |
-| Fondo | `#E4EDF8` → `#CCDCF0`, con toques `#DCD3F2` y `#CDEBE3` | Capa fija | — |
+| Fondo | `#B9CDEF` → `#8EAEE0`, con toques `#EEF3FC`, `#B4A2EA`, `#8CCFBE` y `#F6D7C3` | Capa fija | — |
 
-Todos los textos cumplen AA (≥ 4,5:1). No hay tema oscuro, porque iOS 10 no lo expone a la web. Si hiciera falta, iría como ajuste manual.
+Todos los textos cumplen AA (≥ 4,5:1). No se debe bajar la opacidad del cristal por debajo del 26 % sin recalcular `--ink-2`. No hay tema oscuro, porque iOS 10 no lo expone a la web. Si hiciera falta, iría como ajuste manual.
 
 ## 4. Tipografía
 
@@ -78,5 +79,5 @@ Se usa la pila `-apple-system, "Helvetica Neue"`. En iOS 9 o posterior, `-apple-
 
 ## 8. Verificación
 
-- **Hecho (Claude Code, 3 de diciembre de 2026):** comprobación de sintaxis del JS sin construcciones ES2015 ni CSS fuera de la tabla del punto 1, cálculo de contraste WCAG y capturas en Chromium a 1024 × 768 y 768 × 1024 (cajón, cambio de conversación y envío simulado), sin errores de consola. En vertical, el cajón translúcido dejaba ver el texto de debajo; se corrigió haciéndolo opaco.
+- **Hecho (Claude Code, 3 de diciembre de 2026):** comprobación de sintaxis del JS sin construcciones ES2015 ni CSS fuera de la tabla del punto 1, cálculo de contraste WCAG y capturas en Chromium a 1024 × 768 y 768 × 1024 (cajón, cambio de conversación y envío simulado), sin errores de consola. En vertical, el cajón translúcido dejaba ver el texto de debajo; se corrigió haciéndolo opaco. Segunda iteración, a petición de David: cristal más transparente; contrastes recalculados y capturas repetidas, sin errores.
 - **Sin verificar:** Safari 10.1 real, rendimiento en el A6X, comportamiento del teclado en pantalla de iOS 10 con el redactor y la opción `con-desenfoque`. Chromium no reproduce WebKit 603.
