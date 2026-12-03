@@ -1,0 +1,31 @@
+diff --git a/jarvis-ipad-handler.candidate.cjs b/jarvis-ipad-handler.candidate.cjs
+index 754dceb..476376d 100644
+--- a/jarvis-ipad-handler.candidate.cjs
++++ b/jarvis-ipad-handler.candidate.cjs
+@@ -3,0 +4 @@ const {prepare}=require('./jarvis-slack-contract.cjs');
++const GROUP_DELIVERY=Symbol.for('serrano.groupDelivery.v1');
+@@ -51 +52,4 @@ function createHandler({authorized,expectedOrigin,transport=null,recover=null}){
+-  try {packet=prepare(q.get('texto'));} catch {return send(res,400,{error:'Texto no válido'});}
++  const approved=req[GROUP_DELIVERY];
++  const exact=q.get('texto');
++  if(approved&&(approved.destination!=='jarvis'||typeof approved.claim!=='function'))return send(res,403,{error:'Destino no autorizado'});
++  try {packet=prepare(exact);} catch {return send(res,400,{error:'Texto no válido'});}
+@@ -61 +65 @@ function createHandler({authorized,expectedOrigin,transport=null,recover=null}){
+-   const answer=await transport(packet);
++   const answer=await transport(packet,approved ? () => approved.claim(exact===exact.trim()?exact:null) : undefined);
+diff --git a/jarvis-slack-transport.candidate.cjs b/jarvis-slack-transport.candidate.cjs
+index 6fec70b..e34ace2 100644
+--- a/jarvis-slack-transport.candidate.cjs
++++ b/jarvis-slack-transport.candidate.cjs
+@@ -19 +19 @@ function buildTransport({directory,userToken,botToken,api=makeSlackApi(),sleep=d
+- return async function transport(packet){
++ return async function transport(packet,beforePost){
+@@ -23,0 +24 @@ function buildTransport({directory,userToken,botToken,api=makeSlackApi(),sleep=d
++  if(beforePost!==undefined && (typeof beforePost!=='function'||beforePost()!==true))throw Error('Envío cancelado antes de publicar');
+diff --git a/jarvis-windows-runtime.candidate.cjs b/jarvis-windows-runtime.candidate.cjs
+index 7e09d5b..a6b7a6a 100644
+--- a/jarvis-windows-runtime.candidate.cjs
++++ b/jarvis-windows-runtime.candidate.cjs
+@@ -69 +69 @@ async function initialize({authorize,origin},{allow=false}={}){
+- return {ready:true,key:publicKey(key),handler:createHandler({authorized:authorize,expectedOrigin:origin,recover,transport:packet=>relay(signedRequest(key,packet))})};
++ return {ready:true,key:publicKey(key),handler:createHandler({authorized:authorize,expectedOrigin:origin,recover,transport:(packet,beforePost)=>relay(signedRequest(key,packet),beforePost)})};
