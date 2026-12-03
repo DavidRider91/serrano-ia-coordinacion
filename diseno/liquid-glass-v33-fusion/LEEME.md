@@ -1,0 +1,49 @@
+# Liquid Glass v3.3: fusión de la v3.2 desplegada (Jarvis, `bd34aea`) y la v3.2 de Claude Code
+
+Encargo de David (2026-12-03): comparar la versión de Jarvis con la de Claude Code y quedarse con lo mejor de cada una. La base es lo desplegado. Esta carpeta es una propuesta: no está desplegada. Integrarla corresponde a Jarvis, con la aprobación de David.
+
+## Qué se toma de cada versión
+
+**De Jarvis (`bd34aea`, la base, que conoce el marcado real de producción):**
+- **Chats con desplazamiento propio:** Codex, ChatGPT y Jarvis ocupan el alto disponible. Sus clientes desplazan su propio contenedor (`#chat-lines`, `#conversation`), así que el desplazamiento interno es correcto.
+- **Estado en la cabecera:** el estado de conexión va junto a «Portada», moviendo el nodo original. Los clientes lo siguen actualizando por su `id` o con `querySelector('.pill')`, y en la página solo hay un `.pill`.
+- **Cabecera compacta:** `compactChat()` y `compactCodex()` retiran la cabecera duplicada y dejan la nota de privacidad bajo el formulario.
+- **Marco más seguro:** solo se aplica en respuestas 2xx completas.
+
+**De Claude Code (v3.2), lo que se veía mal en las fotos del iPad:**
+- **Cromo duplicado oculto en las páginas nativas:** la barra «Serrano IA 2.0», «Volver», «Nuevo chat» y los títulos internos en Portada, Qwen, Historial, Herramientas y Conversaciones.
+- **Subtítulo propio en cada pestaña**, en lugar de «Serrano IA» en todas.
+- **Textos en español:** «Disponible» y «Desconectado» en la Portada, y Qwen en lugar de Ollama.
+- **Sala en dos columnas dentro del cuadro:** `salaColumns()` solo envuelve el marcado existente. Los envíos externos tienen estilo, solo «Enviar» es azul y «Cortar envíos» está siempre visible.
+- **Misma superficie en todas las pestañas:** tarjetas, etiquetas, listas, buscador y burbujas. Las propias van en azul y a la derecha.
+- **`border-box` en el cuadro:** la Sala medía 2 px de más.
+
+**Ajustes de la fusión:**
+- **Un solo «Portada»:** se quita el «Volver» de la cabecera de Jarvis y ChatGPT, que llevaba al mismo sitio.
+- **Mismo ancho para conversación y escritura:** la conversación y el campo de escribir usan el ancho completo, sin el máximo de 680 px, para que sus bordes coincidan.
+
+## Comprobaciones
+
+Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
+
+- **`prueba-respuestas.cjs` de Jarvis (`bd34aea`):** 8/8.
+- **`prueba-v33.cjs`:** 5/5. Cubre los estados en español, la idempotencia, las reglas CSS prohibidas, la cabecera de chat sin «Volver» duplicado y que las columnas de la Sala no alteren los formularios. Falla con `bd34aea`, como se espera.
+- **Sin desplazamiento a 1024×768 y 768×1024** (`scrollHeight`) en Portada, Qwen, Sala, ChatGPT, Codex, Historial, Herramientas y Conversaciones.
+- **Codex en vivo con 24 mensajes:** el historial se desplaza dentro de su caja y abre al final.
+- **CSS:** sin variables, `vh`/`vw`, `calc`, `grid` ni `gap`.
+
+## Límites
+
+- **No probado en el iPad:** ni en Safari 10.1, ni con el teclado abierto, ni en el iPad físico. El alto al 100 % y la columna flex con desplazamiento interno de Jarvis son el punto de mayor riesgo en WebKit 603.
+- **Jarvis en el arnés:** se ve sin marco porque la vista candidata del repositorio no tiene `head` ni `body`; en producción sí los tiene. ChatGPT y Codex se probaron con las vistas del repositorio, Codex con la versión en vivo.
+- **Rendimiento en el A6X:** sin medir.
+
+## Archivos
+
+- `sala-permanente-0312/`: los tres archivos completos. `liquid-glass-nav.html` es idéntico al de `bd34aea`.
+- `cambios-sobre-bd34aea.diff`: lo que cambia respecto a lo desplegado.
+- `capturas/`: todas las pestañas en las dos orientaciones, la Sala, Codex y, como referencia, `antes-bd34aea-horizontal.png`.
+
+## Cómo revertir
+
+Restaurar los dos archivos de `bd34aea`. Jarvis guardó copia de seguridad al desplegar.

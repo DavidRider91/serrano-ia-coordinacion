@@ -22,6 +22,26 @@ Cambios:
 
 El diff completo está en [`cambios-sobre-2f06cd1.diff`](cambios-sobre-2f06cd1.diff). Afecta a `presentacion-sala.cjs` y a `liquid-glass.css`, donde se añade al final la «Capa de presentación unificada v3.2». `liquid-glass-nav.html` es la copia sin cambios de `2f06cd1`, para que la carpeta funcione sola.
 
+### Corrección tras las fotos del iPad (2026-12-03, noche)
+
+Las fotos que hizo David en el iPad muestran que lo instalado no lleva esta capa. Aparecen «Volver a Serrano IA», «Qwen local», la navegación interna «Serrano IA 2.0» en Herramientas y formularios sin estilo en la Sala.
+
+También destaparon tres huecos de la propia v3.2, que el arnés no cubría porque no tenía mensajes ni envíos externos. Ya están corregidos:
+
+- **Codex:** sus mensajes usan `article.line`/`.line.self`. Ahora tienen las mismas burbujas que Qwen y los propios van en azul y a la derecha. La etiqueta «Desconectado» va en su propia línea, sin montarse sobre la burbuja.
+- **Qwen:** el nombre «Qwen local» dentro de la burbuja salía en `#B7DFFF` sobre cristal, ilegible. Ahora va en `#344050`.
+- **Sala en dos columnas, dentro del cuadro:**
+  - En horizontal, la conversación y el campo de escribir van a la izquierda. A la derecha, una columna «Envíos externos» con las dos tarjetas, «Cortar envíos externos y vaciar cola» (siempre visible: es el corte de seguridad) y «Recibo».
+  - En vertical, la conversación arriba y los envíos debajo en dos columnas.
+  - Solo «Enviar» es azul; el resto son botones secundarios.
+  - La agrupación la hace `salaColumns()` en `presentacion-sala.cjs`: solo envuelve el marcado existente en dos `div`, sin cambiar formularios, nombres ni identificadores. Si la estructura no es la esperada, devuelve el HTML tal cual. `prueba-v32.cjs` lo comprueba.
+- **Sin desplazamiento con la Sala vacía:**
+  - Todas las pestañas caben exactamente en 1024×768 y 768×1024, medido con `scrollHeight` en Sala, Codex, Portada, Historial y Jarvis.
+  - La Sala medía 2 px de más por no usar `border-box`; ya pasaba en `2f06cd1`.
+  - Con muchos mensajes la página sí se desplaza a propósito, porque el JavaScript de la Sala sigue el final de la ventana y no el de un hilo con desplazamiento propio.
+
+Capturas con datos de ejemplo: `capturas/sala-envios-externos.png`, `capturas/sala-envios-externos-vertical.png`, `capturas/codex-conversacion.png` y `capturas/qwen-conversacion-vertical.png`.
+
 ## Qué no cambia
 
 No cambian rutas, formularios, autenticación, autorización por destino, envíos, CSP ni JavaScript de cliente. No hay JavaScript nuevo en el navegador.
@@ -33,7 +53,7 @@ La CSS respeta los requisitos del 1 de diciembre: valores literales, sin variabl
 Hechas por Claude Code el 2026-12-03:
 
 - **`prueba-respuestas.cjs` de Jarvis:** 8/8, tanto con `2f06cd1` como con esta versión.
-- **`prueba-v32.cjs`:** 4/4. Cubre el marco de Jarvis sin `<head>`, la retirada del enlace «Volver», los estados en español, la idempotencia y las reglas CSS prohibidas. Falla con el módulo de `2f06cd1`, como se espera.
+- **`prueba-v32.cjs`:** 5/5. Cubre el marco de Jarvis sin `<head>`, la retirada del enlace «Volver», los estados en español, la idempotencia y las reglas CSS prohibidas y que las columnas de la Sala no alteren los formularios. Falla con el módulo de `2f06cd1`, como se espera.
 - **Contraste WCAG de los colores nuevos:**
   - texto `#344050` sobre `#E8EEF6`: 9,0:1;
   - texto `#344050` sobre la mezcla más clara: 7,8:1;
@@ -51,3 +71,5 @@ Hechas por Claude Code el 2026-12-03:
 ## Cómo revertir
 
 Restaurar los dos archivos de `2f06cd1`. Es un cambio solo de presentación.
+
+> **Sustituida por la v3.3** ([`diseno/liquid-glass-v33-fusion/`](../liquid-glass-v33-fusion/LEEME.md)): fusión con la v3.2 desplegada de Jarvis (`bd34aea`). Esta carpeta queda como historial.

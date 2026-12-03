@@ -1,6 +1,6 @@
 --- a/presentacion-sala.cjs
 +++ b/presentacion-sala.cjs
-@@ -26,12 +26,23 @@
+@@ -26,25 +26,63 @@
  function navigation(active){
   return menu.replace(/<a class="item" href="([^"]+)">/g,(tag,href)=>href===active?'<a class="item activo" href="'+href+'" aria-current="page">':tag);
  }
@@ -26,9 +26,24 @@
   '</header><div class="lg-contenido'+(group&&!display?' lg-revision':'')+'">'+html+'</div></main></div>';
  }
  function renderSala(title,html,options={}){
-@@ -40,11 +51,25 @@
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>'+esc(title)+'</title><style>'+(options.css||'')+css+'</style></head><body>'+
+- frame(options.groupChat?'Sala':title,'/grupo-jarvis',html,{groupChat:options.groupChat===true})+
++ frame(options.groupChat?'Sala':title,'/grupo-jarvis',options.groupChat?salaColumns(html):html,{groupChat:options.groupChat===true})+
   (options.groupChat?'<script defer src="/grupo-jarvis/cliente.js"></script>':'')+'</body></html>';
  }
++// Sala layout: wrap the thread + composer and the external-send forms in two columns.
++// Markup is only wrapped, never changed; if the expected structure is missing, the HTML is returned as is.
++function salaColumns(html){
++ const start=html.indexOf('<div id="grupo-hilo"');
++ const form=html.indexOf('id="grupo-form"');
++ const formEnd=form<0?-1:html.indexOf('</form>',form);
++ const end=html.lastIndexOf('</div>');
++ if(start<0||formEnd<0||end<formEnd||html.indexOf('lg-sala-')>=0)return html;
++ const cut=formEnd+'</form>'.length;
++ const rest=html.slice(cut,end);
++ const side=rest.trim()?'<div class="lg-sala-externos" role="region" aria-label="Envíos externos"><p class="lg-sala-titulo">Envíos externos</p>'+rest+'</div>':'';
++ return html.slice(0,start)+'<div class="lg-sala-columnas"><div class="lg-sala-conversacion">'+html.slice(start,cut)+'</div>'+side+'</div>'+html.slice(end);
++}
  function translateNative(html,active){
 - if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1');
 + if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace('Ollama funciona en local','Qwen funciona en local').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<');
@@ -53,7 +68,7 @@
   const i=/<body(?:\s[^<>]*)?>/i.exec(html);
   const end=/<\/body\s*>\s*<\/html\s*>\s*$/i.exec(html);
   if(!i||!end||i.index+i[0].length>end.index||!/<\/head\s*>/i.test(html)||/<main\b[^>]*\blg-main\b/i.test(html))return html;
-@@ -53,7 +78,7 @@
+@@ -53,7 +91,7 @@
   const open=i[0].replace(/\bclass=(["'])(.*?)\1/i,(_,quote,str)=>'class='+quote+str+' lg-wide'+quote);
   const body=/<body(?:\s[^<>]*)?>/i.test(open)&&/\bclass=/i.test(open)?open:open.slice(0,-1)+' class="lg-wide">';
   const inner=html.slice(i.index+i[0].length,end.index);
@@ -64,7 +79,7 @@
   const info=pageFor(req,source);
 --- a/liquid-glass.css
 +++ b/liquid-glass.css
-@@ -252,3 +252,114 @@
+@@ -252,3 +252,185 @@
  .lg-wide .lg-contenido .home-main .shortcut{width:30%;max-width:none;min-height:60px;height:60px;margin:1%;font-size:15px}
  .lg-wide .lg-contenido .home-main .shortcut:hover,.lg-wide .lg-contenido .home-main .shortcut:focus{background:#E1ECFF;color:#111827}
  @media(max-width:520px){.lg-wide .lg-contenido .home-main .shortcut{width:47%}}
@@ -179,3 +194,74 @@
 +
 +/* Empty status tags (no state reported) are not shown. */
 +.lg-main .lg-contenido .shortcut-label small:empty,.lg-main .lg-contenido .tag:empty,.lg-main .lg-contenido .pill:empty{display:none}
++
++/* Messages: same bubbles in Qwen (.msg) and Codex (.line); own messages on the right, in blue. */
++.lg-main .lg-contenido .line{display:block;max-width:78%;margin:0 0 12px;padding:12px 16px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.7);border-radius:20px 20px 20px 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);color:#111827}
++.lg-main .lg-contenido .line p{margin:0}
++.lg-main .lg-contenido .msg{max-width:78%}
++.lg-main .lg-contenido .msg.mine,.lg-main .lg-contenido .line.self{margin-left:22%}
++.lg-main .lg-contenido .line.self{background:#0B57D0;background:-webkit-linear-gradient(top,#1F64D6,#0B57D0);background:linear-gradient(180deg,#1F64D6,#0B57D0);color:#fff;border-color:rgba(255,255,255,.35);border-radius:20px 20px 6px 20px}
++.lg-main .lg-contenido .msg b,.lg-main .lg-contenido .line .who{display:block;margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:#344050}
++.lg-main .lg-contenido .msg.mine b,.lg-main .lg-contenido .line.self .who,.lg-main .lg-contenido .line.self p{color:#fff}
++/* Connection status: its own line above the thread, never over a bubble. */
++.lg-main .lg-contenido .pill[role=status]{position:static;float:none;display:table;margin:0 0 10px auto}
++
++/* Sala, external sends: each fieldset is a glass card with a section title. */
++.lg-main .lg-contenido fieldset{display:block;min-width:0;margin:0 0 12px;padding:14px 14px 4px;border-radius:22px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(16,24,40,.08)}
++.lg-main .lg-contenido legend{float:left;width:100%;margin:0 0 10px;padding:0;font-size:13px;line-height:18px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#344050}
++.lg-main .lg-contenido fieldset form{clear:both}
++.lg-main .lg-contenido fieldset label{display:block;margin:0 0 10px;font-size:13px;line-height:18px;font-weight:600;color:#344050}
++.lg-main .lg-contenido fieldset textarea{display:block;width:100%;min-height:72px;margin:6px 0 0;padding:12px 14px;border:1px solid #7D8796;border-radius:18px;background:#fff;color:#111827;font-size:17px;font-weight:400;line-height:22px;resize:none}
++.lg-main .lg-contenido fieldset select{display:block;width:100%;height:44px;margin:6px 0 0;padding:0 14px;border:1px solid #7D8796;border-radius:14px;background:#fff;color:#111827;font-size:17px;font-weight:400}
++.lg-main .lg-contenido fieldset button{margin:0 0 10px}
++.lg-main .lg-contenido form button[value=stop]{margin:4px 0 12px}
++.lg-main .lg-contenido form input[name=approvalId]{display:inline-block;width:280px;max-width:100%;margin:0 8px 8px 8px;vertical-align:middle}
++.lg-main .lg-contenido form input[name=approvalId] + *{vertical-align:middle}
++/* Review page: exact text and one card per destination. */
++.lg-main .lg-contenido pre{margin:0 0 12px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);color:#111827;font:15px/21px Menlo,monospace;white-space:pre-wrap}
++.lg-main .lg-contenido section{margin:0 0 12px;padding:14px;border-radius:22px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.85)}
++.lg-main .lg-contenido section h3{margin:0 0 8px;font-size:17px;line-height:22px;color:#111827}
++
++/* Sala, two columns inside the frame (v3.2):
++   conversation on the left, external sends on the right (landscape); stacked in portrait.
++   Only "Enviar" is primary; the stop switch stays visible. */
++.lg-main .lg-contenido .lg-sala-columnas{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start}
++.lg-main .lg-contenido .lg-sala-conversacion{-webkit-flex:1 1 0;flex:1 1 0;min-width:0}
++.lg-main .lg-contenido .lg-sala-conversacion .grupo-hilo{min-height:404px;margin:0 0 12px}
++.lg-main .lg-contenido .lg-sala-conversacion .grupo-compositor{margin:0}
++.lg-main .lg-contenido .lg-sala-conversacion .grupo-compositor textarea{min-height:64px;height:64px}
++.lg-main .lg-contenido .lg-sala-externos{-webkit-flex:0 0 272px;flex:0 0 272px;width:272px;margin-left:16px}
++.lg-main .lg-contenido .lg-sala-titulo{margin:0 0 8px;font-size:13px;line-height:18px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#344050}
++.lg-main .lg-contenido .lg-sala-externos fieldset{-webkit-box-sizing:border-box;box-sizing:border-box;width:100%;margin:0 0 10px;padding:12px 12px 0;border-radius:20px}
++.lg-main .lg-contenido .lg-sala-externos legend{margin:0 0 8px;font-size:15px;line-height:20px;font-weight:600;letter-spacing:0;text-transform:none;color:#111827}
++.lg-main .lg-contenido .lg-sala-externos label{margin:0 0 8px;font-size:0;line-height:0}
++.lg-main .lg-contenido .lg-sala-externos textarea{min-height:44px;height:44px;margin:0;font-size:15px;line-height:20px;padding:10px 12px}
++.lg-main .lg-contenido .lg-sala-externos select{height:44px;margin:0;font-size:15px}
++.lg-main .lg-contenido .lg-sala-externos button{display:block;width:100%;min-height:44px;margin:0 0 12px;padding:10px 12px;font-size:15px;line-height:20px;white-space:normal;background:#fff;color:#0B57D0;border:1px solid rgba(11,87,208,.35)}
++.lg-main .lg-contenido .lg-sala-externos button:active{background:#E8EEF6}
++.lg-main .lg-contenido .lg-sala-externos > form{margin:0}
++.lg-main .lg-contenido .lg-sala-externos button[value=stop]{margin:0 0 10px;padding:10px 6px;font-size:14px;color:#B42318;border-color:rgba(180,35,24,.4)}
++.lg-main .lg-contenido .lg-sala-externos input[name=approvalId]{display:block;-webkit-box-sizing:border-box;box-sizing:border-box;width:100%;height:44px;margin:0;font-size:15px}
++.lg-main .lg-contenido .lg-sala-externos > form:last-child label{font-size:13px;line-height:18px;font-weight:600;color:#344050;margin:0 0 8px}
++.lg-main .lg-contenido .lg-sala-externos > form:last-child input{margin-top:4px}
++@media (max-width:900px){
++ .lg-main .lg-contenido .lg-sala-columnas{display:block}
++ .lg-main .lg-contenido .lg-sala-conversacion .grupo-hilo{min-height:180px}
++ .lg-main .lg-contenido .lg-sala-conversacion .grupo-compositor{margin:0 0 16px}
++ .lg-main .lg-contenido .lg-sala-externos{width:auto;margin:0}
++ .lg-main .lg-contenido .lg-sala-externos fieldset{display:inline-block;vertical-align:top;width:49%;min-height:232px}
++ .lg-main .lg-contenido .lg-sala-externos fieldset + fieldset{margin-left:2%}
++ .lg-main .lg-contenido .lg-sala-externos fieldset:only-of-type{width:100%;min-height:0}
++ .lg-main .lg-contenido .lg-sala-externos > form{display:inline-block;vertical-align:top;width:49%}
++ .lg-main .lg-contenido .lg-sala-externos > form:last-child{margin-left:2%}
++}
++/* Sala landscape: fit the whole page inside the 1024x768 frame. */
++.lg-main .lg-contenido .grupo-chat .grupo-miembros{margin-bottom:10px}
++.lg-main .lg-contenido .lg-sala-externos fieldset{margin-bottom:8px}
++.lg-main .lg-contenido .lg-sala-externos fieldset button{margin-bottom:10px}
++.lg-main .lg-contenido .lg-sala-externos legend{font-size:14px;line-height:18px}
++.lg-main .lg-contenido .lg-sala-titulo{margin-bottom:6px}
++.lg-main .lg-contenido .lg-sala-externos button[value=stop]{margin-bottom:8px}
++.lg-main .lg-contenido .lg-sala-externos > form:last-child label{margin-bottom:4px}
++/* Same box model on every page: the frame border is inside the 736/992 px card (Sala had no global border-box). */
++.app .lg-main{-webkit-box-sizing:border-box;box-sizing:border-box}

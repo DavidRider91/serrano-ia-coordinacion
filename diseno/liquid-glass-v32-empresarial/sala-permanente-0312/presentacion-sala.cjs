@@ -47,8 +47,21 @@ function frame(title,active,html,options={}){
 }
 function renderSala(title,html,options={}){
  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>'+esc(title)+'</title><style>'+(options.css||'')+css+'</style></head><body>'+
- frame(options.groupChat?'Sala':title,'/grupo-jarvis',html,{groupChat:options.groupChat===true})+
+ frame(options.groupChat?'Sala':title,'/grupo-jarvis',options.groupChat?salaColumns(html):html,{groupChat:options.groupChat===true})+
  (options.groupChat?'<script defer src="/grupo-jarvis/cliente.js"></script>':'')+'</body></html>';
+}
+// Sala layout: wrap the thread + composer and the external-send forms in two columns.
+// Markup is only wrapped, never changed; if the expected structure is missing, the HTML is returned as is.
+function salaColumns(html){
+ const start=html.indexOf('<div id="grupo-hilo"');
+ const form=html.indexOf('id="grupo-form"');
+ const formEnd=form<0?-1:html.indexOf('</form>',form);
+ const end=html.lastIndexOf('</div>');
+ if(start<0||formEnd<0||end<formEnd||html.indexOf('lg-sala-')>=0)return html;
+ const cut=formEnd+'</form>'.length;
+ const rest=html.slice(cut,end);
+ const side=rest.trim()?'<div class="lg-sala-externos" role="region" aria-label="Envíos externos"><p class="lg-sala-titulo">Envíos externos</p>'+rest+'</div>':'';
+ return html.slice(0,start)+'<div class="lg-sala-columnas"><div class="lg-sala-conversacion">'+html.slice(start,cut)+'</div>'+side+'</div>'+html.slice(end);
 }
 function translateNative(html,active){
  if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace('Ollama funciona en local','Qwen funciona en local').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<');

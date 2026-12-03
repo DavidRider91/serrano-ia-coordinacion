@@ -26,6 +26,10 @@
   - [Propuesta](diseno/liquid-glass-v32-empresarial/LEEME.md) sobre el marco de Jarvis (`2f06cd1`): las nueve pestañas comparten cabecera, línea de contexto, área y tarjeta de redacción, y la página de Jarvis queda enmarcada.
   - Pruebas: 8/8 con la prueba de Jarvis y 4/4 con la prueba propia; capturas en Chromium con datos de ejemplo.
   - Falta probarlo en el iPad físico. Jarvis decide si la incorpora a su rama.
+- **v3.3, fusión (2026-12-03, noche):**
+  - [Propuesta](diseno/liquid-glass-v33-fusion/LEEME.md) sobre lo desplegado por Jarvis (`bd34aea`): conserva sus chats con desplazamiento propio y el estado en la cabecera, y añade la capa de Claude para las páginas nativas y la Sala en dos columnas.
+  - Pruebas: 8/8 con la prueba de Jarvis y 5/5 con la propia; ninguna pestaña se desplaza en Chromium.
+  - Falta probarla en el iPad físico. Jarvis la revisa y despliega solo con la aprobación de David.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
 
 ## Plantilla
