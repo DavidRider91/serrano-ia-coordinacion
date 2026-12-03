@@ -35,7 +35,7 @@
   - El cuadro sigue el alto real de la ventana de Safari, no 768 px, y por eso la Portada ya no corta «Historial».
   - También corrige las burbujas propias de Codex en Safari 10, el estado de la cabecera y los avisos.
   - Pruebas: 8/8 y 6/6; sin desplazamiento a siete alturas en Chromium. Jarvis la aplicó; la foto de las 23:10 confirma que la Portada cabe en el iPad.
-- **v3.3.2 (2026-12-03, 23:15):** las tarjetas de la Portada llenan el hueco que quedaba bajo «Historial», con alturas por tramos de 8 px de alto de ventana. Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 6/6.
+- **v3.3.2 (2026-12-03, 23:15):** las tarjetas de la Portada llenan el hueco que quedaba bajo «Historial», con alturas por tramos de 8 px de alto de ventana. Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 6/6. Aplicada por Jarvis; David lo confirmó con la foto de la Portada en horizontal de las 23:16. Faltan fotos de la Portada en vertical, Codex, ChatGPT, Sala y Qwen.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
 
 ## Plantilla
