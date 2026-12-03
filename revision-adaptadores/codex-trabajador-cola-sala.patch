@@ -1,0 +1,29 @@
+diff --git a/codex-nipogi-local-worker.cjs b/codex-nipogi-local-worker.cjs
+index a01095c..3e7aec6 100644
+--- a/codex-nipogi-local-worker.cjs
++++ b/codex-nipogi-local-worker.cjs
+@@ -12 +12,2 @@ function startLocalWorker({binding,token,port,folder,connectSession=connect,repo
+- let stopped=false,c,interval;
++ let stopped=false,c,interval,groupLane=null;
++ const groupEnabled=arguments[0]?.enableGroupLane===true;
+@@ -27,0 +29,6 @@ function startLocalWorker({binding,token,port,folder,connectSession=connect,repo
++    if(groupEnabled){
++     const {makeCodexSalaLane}=require('./codex-cola-sala.cjs');
++     groupLane=makeCodexSalaLane({threadId,makeRunner:makeDirectRunner,openSession:()=>session,
++      journal:openJournal(path.join(folder,'direct-journal-sala-v1')),
++      ready:()=>!stopped&&!health.needsRestart()&&health.canClaim()&&health.supportsV2()});
++    }
+@@ -30 +37,4 @@ function startLocalWorker({binding,token,port,folder,connectSession=connect,repo
+-     try{if(health.canClaim()&&health.supportsV2())await tick();await sleep(1500);}catch{await sleep(5000);}
++     try{if(health.canClaim()&&health.supportsV2()){
++      const personal=await tick();
++      if(personal?.state==='idle')await groupLane?.tick();
++     }await sleep(1500);}catch{await sleep(5000);}
+@@ -33 +43 @@ function startLocalWorker({binding,token,port,folder,connectSession=connect,repo
+-   finally{clearInterval(interval);c?.stop();if(probing)await probing;c=null;}
++   finally{groupLane?.close();groupLane=null;clearInterval(interval);c?.stop();if(probing)await probing;c=null;}
+@@ -37 +47,3 @@ function startLocalWorker({binding,token,port,folder,connectSession=connect,repo
+- const done=run();return {done,stop(){stopped=true;clearInterval(interval);c?.stop();}};
++ const done=run();return {done,...(groupEnabled?{groupDestination:Object.freeze({label:'Codex',send(args){
++  return groupLane?groupLane.destination.send(args):Promise.resolve({id:args.id,destination:'codex',state:'not_sent'});
++ }})}:{}),stop(){stopped=true;groupLane?.close();clearInterval(interval);c?.stop();}};
