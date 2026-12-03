@@ -40,7 +40,15 @@
   - Distribución: arriba los cuatro chats y debajo Sala, Historial y Herramientas.
   - Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 7/7.
   - Aplicada; confirmada con la foto de la Portada en horizontal de las 00:01. Falta la Portada en vertical.
-- **v3.7 (2026-12-04, 00:15), propuesta sin aplicar:**
+- **v3.8 (2026-12-04, 00:30), propuesta sin aplicar:**
+  - [Detalle](diseno/liquid-glass-v33-fusion/LEEME.md). Las fotos de las 00:20 muestran la Sala con el marco: la v3.7 funciona en el iPad. Pero el formulario no queda ajustado a la tarjeta.
+  - Solo cambia `liquid-glass.css`:
+    - La tarjeta de la Sala y la de Qwen conserva el margen inferior de 16 px.
+    - La Sala sin «Envíos externos» llena la tarjeta también en vertical.
+    - El hueco bajo el formulario es igual que el lateral.
+  - Pruebas: 8/8 y 8/8.
+  - Pendiente de Jarvis: por qué la Sala del iPad no muestra «Envíos externos» ni el corte.
+- **v3.7 (2026-12-04, 00:15), aplicada, confirmada con las fotos de las 00:20:**
   - [Detalle](diseno/liquid-glass-v33-fusion/LEEME.md). La foto de las 00:06 muestra la Sala con el diseño nativo antiguo («Serrano IA 2.0»).
   - El módulo ahora también enmarca la Sala cuando la sirve la app nativa, igual que `renderSala`. Solo cambia `presentacion-sala.cjs`.
   - Pruebas: 8/8 y 8/8; el resultado es idéntico al de `renderSala` en Chromium.

@@ -188,6 +188,28 @@ El cambio respecto a la v3.4 está en [`cambios-v35-sobre-v34.diff`](cambios-v35
 
 **Visto de paso, sin tocar:** la CSP de `section()` nativa termina en `base-uri 'none` sin la comilla final, así que el navegador ignora `base-uri`. Es código de Jarvis y queda anotado para él.
 
+## v3.8: el formulario de la Sala ajustado a la tarjeta (2026-12-04, 00:30)
+
+**Por qué:** en las fotos de las 00:20, la v3.7 ya aplicada, la Sala sale con el marco, pero el pie no queda ajustado. Medido en Chromium:
+- **En horizontal, la tarjeta de la Sala y la de Qwen llega hasta el borde inferior de la pantalla.** Las reglas de relleno de la v3.3.3 se calcularon con el criterio «sin desplazamiento», que dejaba a la tarjeta comerse el margen inferior de 16 px. Portada y Codex sí lo conservan.
+- **En el iPad, la Sala no tiene la columna «Envíos externos»:** el formulario ocupa todo el ancho. Sin esa columna, en vertical el formulario quedaba arriba con unos 415 px vacíos debajo.
+- **Bajo el formulario quedaba más hueco que en los lados:** 24 px frente a 20 en horizontal, y 34 frente a 14 en vertical.
+
+**Qué cambia, solo en `liquid-glass.css`:**
+- **Reglas de relleno de la Sala y de Qwen:** se regeneran con el criterio «la tarjeta termina a 16 px del borde inferior y no hay desplazamiento». Son 113 reglas, que sustituyen a las 97 anteriores.
+- **Sala sin «Envíos externos»:** reglas propias con `.lg-sala-conversacion:only-child`, una por tramo y orientación. Así un tramo bajo no anula, por especificidad, a una regla general de un tramo alto.
+- **Hueco bajo el formulario:** `.grupo-chat{margin-bottom:-4px}` y, en vertical y sin externos, el formulario sin margen inferior. Queda igual que el margen lateral (21/15 px), con hasta 8 px más por los tramos.
+- **Diff:** [`cambios-v38-sobre-v37.diff`](cambios-v38-sobre-v37.diff).
+
+**Comprobado en Chromium**, con la Sala por la ruta nativa, con y sin envíos externos:
+- **Sala sin externos:** la tarjeta termina a 16 px del borde y no hay desplazamiento en ninguna altura entre 600 y 768 (horizontal) ni entre 872 y 1024 (vertical).
+- **Sala con externos y Qwen:** igual a partir de 648 y 656 px en horizontal, y en todo el vertical. Por debajo siguen los desbordes ya aceptados.
+- **Resto de pestañas:** sin cambios.
+- **Pruebas:** 8/8 y 8/8.
+- **Captura:** `capturas/v38-sala-1024x672-768x950.png`.
+
+**Pendiente de Jarvis:** la Sala del iPad no muestra «Envíos externos», y con ello tampoco «Cortar envíos externos y vaciar cola». Hay que confirmar si en la ruta nativa los envíos externos están desactivados a propósito o si falta `groupExternal`.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
