@@ -10,7 +10,7 @@ function makeCodexSalaLane({threadId,makeRunner,openSession,journal,ready=()=>fa
  if(typeof makeRunner!=='function'||typeof openSession!=='function'||typeof ready!=='function')
   throw new TypeError('Trabajador local no disponible');
  const groupGate=makeCodexGroupGate({threadId,max:1});
- let task=null, busy=false;
+ let task=null, busy=false, closed=false;
  function seal(job,value){
   if(job.closed)return;
   job.closed=true;groupGate.discard(job.id);
@@ -46,7 +46,7 @@ function makeCodexSalaLane({threadId,makeRunner,openSession,journal,ready=()=>fa
  }
  const run=makeRunner({threadId,request,openSession,journal,groupOnly:true,groupGate,supportsProgress:()=>true});
  async function tick(){
-  if(!task||busy)return false;
+  if(!task||busy||closed)return false;
   const job=task;
   if(job.closed){task=null;return false;}
   busy=true;
@@ -58,7 +58,7 @@ function makeCodexSalaLane({threadId,makeRunner,openSession,journal,ready=()=>fa
  function send({id,text,signal,canStart,markStarted}={}){
   if(typeof id!=='string'||!id48.test(id)||!signal||typeof canStart!=='function'||typeof markStarted!=='function')
    return Promise.resolve(null);
-  const allowed=()=>{try{return !signal.aborted&&canStart()===true&&ready()===true;}catch{return false;}};
+  const allowed=()=>{try{return !closed&&!signal.aborted&&canStart()===true&&ready()===true;}catch{return false;}};
   if(task||busy||!allowed())return Promise.resolve(no(id));
   return new Promise(resolve=>{
    const job={id:randomBytes(16).toString('hex'),lease:randomBytes(16).toString('hex'),outerId:id,
@@ -73,6 +73,8 @@ function makeCodexSalaLane({threadId,makeRunner,openSession,journal,ready=()=>fa
    task=job;
   });
  }
- return Object.freeze({destination:Object.freeze({label:'Codex',send}),tick});
+ return Object.freeze({destination:Object.freeze({label:'Codex',send}),tick,close(){
+  closed=true;if(task)seal(task,task.started?null:no(task.outerId));
+ }});
 }
 module.exports={makeCodexSalaLane};
