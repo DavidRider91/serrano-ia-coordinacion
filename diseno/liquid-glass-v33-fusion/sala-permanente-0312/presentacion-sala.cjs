@@ -2,7 +2,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const css=fs.readFileSync(path.join(__dirname,'liquid-glass.css'),'utf8');
-const menu=fs.readFileSync(path.join(__dirname,'liquid-glass-nav.html'),'utf8');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const direct={
  '/sesion/jarvis':['Jarvis','/sesion/jarvis'],
@@ -23,9 +22,6 @@ function pageFor(req,source){
  if(direct[u])return direct[u];
  return /^\/sesion\/(equipo|work)$/.test(u)?['Conversación','/destinos']:null;
 }
-function navigation(active){
- return menu.replace(/<a class="item" href="([^"]+)">/g,(tag,href)=>href===active?'<a class="item activo" href="'+href+'" aria-current="page">':tag);
-}
 const subtitles={
  '/':'NiPoGi · IA local',
  '/sesion/ollama':'Local · no sale del NiPoGi',
@@ -42,11 +38,12 @@ function frame(title,active,html,options={}){
  const status=options.chatStatus||'';
  const home=active==='/';
  const group=active==='/grupo-jarvis', display=title==='Sala'&&options.groupChat===false?false:group&&options.groupChat!==false;
- // The Portada tiles already list every destination: no side menu there.
- return '<div class="fondo" aria-hidden="true"></div>'+(home?'':navigation(active)+'<a class="velo" href="#" aria-label="Cerrar conversaciones"></a>')+
- '<div class="app lg-app'+(home?' lg-portada':'')+'"><main class="principal vidrio flotante lg-main"><header class="barra lg-barra">'+(home?'':'<a class="icono abrir-menu" href="#menu" aria-label="Abrir navegación">Men&uacute;</a>')+
+ // The Portada tiles list every destination, so no page shows the side menu:
+ // each page has the whole width and a «Portada» button to go back.
+ return '<div class="fondo" aria-hidden="true"></div>'+
+ '<div class="app lg-app lg-sin-menu'+(home?' lg-portada':'')+'"><main class="principal vidrio flotante lg-main"><header class="barra lg-barra">'+
  '<div class="titulo"><h2>'+esc(home?'Serrano IA':title)+'</h2><p>'+esc(subtitles[active]||'Serrano IA')+'</p></div>'+
- ((compact||status)?'<div class="lg-chat-corner">'+(status?'<div class="icono lg-head-status">'+status+'</div>':'')+'<nav class="lg-chat-nav" aria-label="Navegaci&oacute;n del chat"><a class="icono lg-home" href="/" aria-label="Portada">Portada</a></nav></div>':display?'<a class="icono lg-home" href="#grupo-form" aria-label="Ir al mensaje nuevo">Escribir</a>':active==='/'?'':'<a class="icono lg-home" href="/" aria-label="Portada">Portada</a>')+
+ ((compact||status)?'<div class="lg-chat-corner">'+(status?'<div class="icono lg-head-status">'+status+'</div>':'')+'<nav class="lg-chat-nav" aria-label="Navegaci&oacute;n del chat"><a class="icono lg-home" href="/" aria-label="Portada">Portada</a></nav></div>':display?'<div class="lg-chat-corner"><nav class="lg-chat-nav" aria-label="Navegaci&oacute;n de la Sala"><a class="icono lg-home lg-escribir" href="#grupo-form" aria-label="Ir al mensaje nuevo">Escribir</a><a class="icono lg-home" href="/" aria-label="Portada">Portada</a></nav></div>':active==='/'?'':'<a class="icono lg-home" href="/" aria-label="Portada">Portada</a>')+
  '</header><div class="lg-contenido'+(group&&!display?' lg-revision':'')+'">'+html+'</div></main></div>';
 }
 function renderSala(title,html,options={}){
@@ -77,7 +74,7 @@ const tiles={
  '/sesion/codex':['codex','X','Codex','Lenovo · con autorización'],
  '/historial':['hist','H','Historial','Búsqueda local cifrada']
 };
-// Herramientas is only in the side menu, which the Portada no longer shows.
+// Herramientas was only in the side menu, which no page shows now.
 const toolsTile='<a class="shortcut lg-tile lg-tile-herr" href="/herramientas"><span class="avatar av-hist" aria-hidden="true">+</span><span class="shortcut-label">Herramientas</span><span class="lg-rol">Utilidades del NiPoGi</span></a>';
 function homeTiles(html){
  const out=html.replace(/<a class="shortcut( tool)?" href="([^"]+)"><span class="shortcut-label">[^<]*(?:<small>([^<]*)<\/small>)?<\/span><\/a>/g,(tag,tool,href,state)=>{

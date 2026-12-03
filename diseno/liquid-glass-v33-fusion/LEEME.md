@@ -125,6 +125,28 @@ El cambio está en [`cambios-v34-sobre-v333.diff`](cambios-v34-sobre-v333.diff).
 - La prueba de Jarvis sigue en 8/8.
 - Captura: `capturas/v34-portada-1024x672-768x954.png`.
 
+## v3.5: ninguna pestaña muestra la barra lateral (2026-12-03, 23:45)
+
+Encargo de David, tras la foto de Jarvis de las 23:33: al abrir un chat solo debe verse el chat. La Portada es ahora el único índice, y cada pestaña ocupa todo el ancho y vuelve con su botón «Portada».
+
+**`presentacion-sala.cjs`:**
+- `frame()` ya no incluye en ninguna página la barra lateral, el velo ni el botón «Menú». Todas llevan la clase `lg-sin-menu`.
+- En la Sala, junto a «Escribir», se añade «Portada». Era la única pestaña que no tenía botón de vuelta.
+- Se retiran `navigation()` y la lectura de `liquid-glass-nav.html`, que ya no se usan. El archivo se queda en la carpeta, pero el módulo no lo lee.
+
+**`liquid-glass.css`:**
+- El cuadro empieza a 16 px del borde izquierdo en todas las pestañas.
+- Los valores de relleno del hilo de la Sala y de Qwen se han vuelto a medir con el ancho nuevo.
+
+**Pruebas:**
+- `prueba-respuestas.cjs` (la de Jarvis): su línea 30 comprobaba que existiera el botón «Menú», como señal de que la página salía enmarcada. Ahora comprueba la marca del marco nuevo, `<div class="app lg-app lg-sin-menu">`, y que «Menú» no aparezca. El resto de la prueba no cambia. Jarvis debe revisar este cambio.
+- `prueba-v33.cjs`: comprueba que ninguna página lleva barra lateral, que ChatGPT y la Sala tienen «Portada» y que la Sala conserva «Escribir».
+- Ambas pasan con la v3.5 (8/8 y 7/7) y fallan con la v3.4, como se espera.
+
+**Comprobado en Chromium:** ninguna pestaña se desplaza a partir de 640 px de alto en horizontal y de 880 px en vertical, y en la Portada no hay solapes. Capturas: `capturas/v35-todas-1024x672.png` y `capturas/v35-todas-768x954.png`. Jarvis aparece sin marco en el arnés porque su vista de ejemplo no tiene `head`; en producción sí sale enmarcado.
+
+El cambio respecto a la v3.4 está en [`cambios-v35-sobre-v34.diff`](cambios-v35-sobre-v34.diff).
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:

@@ -27,7 +27,9 @@ const server=http.createServer((req,res)=>{
   if(output!==null)assert.equal(body,output,fixture);
   else{
    assert.match(body,/aria-label="Portada">Portada<\/a>/);
-   assert.match(body,/>Men&uacute;<\/a>/);
+   // v3.5 (David, 2026-12-03): no page shows the side menu; the frame marker replaces the «Menú» button check.
+   assert.match(body,/<div class="app lg-app lg-sin-menu">/);
+   assert.doesNotMatch(body,/>Men&uacute;<\/a>/);
    assert.match(body,/<form id="original">/);
    assert(body.includes('autorizaci\u00f3n'));assert(!body.includes('\uFFFD'));
    assert.equal(res.headers.get('content-security-policy'),csp);

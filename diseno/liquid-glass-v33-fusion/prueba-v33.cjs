@@ -43,16 +43,19 @@ assert.ok(page.includes('<p class="lg-sala-titulo">Envíos externos</p>'+forms+'
 assert.equal(renderSala('Sala','<p>otro</p>',{groupChat:true}).includes('class="lg-sala-columnas"'),false);
 assert.equal(renderSala('Envíos externos',sala,{}).includes('class="lg-sala-columnas"'),false);
 
-// 8. v3.4 Portada: no side menu or «Menú» button, brand title, Herramientas tile after Historial;
-//    other pages keep the side menu.
+// 8. v3.4/v3.5: no page has the side menu or «Menú» button; brand title and Herramientas tile
+//    on the Portada; chats and the Sala return with «Portada».
 const home3='<!doctype html><html><head></head><body><nav class="home-shortcuts"><a class="shortcut" href="/historial"><span class="shortcut-label">Historial</span></a></nav></body></html>';
 const portada3=decorateHtml(home3,['Portada','/'],'native','link');
 assert.doesNotMatch(portada3,/class="lateral|abrir-menu|class="velo"/);
-assert.match(portada3,/<div class="app lg-app lg-portada">/);
+assert.match(portada3,/<div class="app lg-app lg-sin-menu lg-portada">/);
 assert.match(portada3,/<h2>Serrano IA<\/h2>/);
 assert.match(portada3,/lg-tile-hist" href="\/historial">[\s\S]*?<\/a><a class="shortcut lg-tile lg-tile-herr" href="\/herramientas">/);
 assert.equal(decorateHtml(portada3,['Portada','/'],'native','link'),portada3);
-assert.match(chatPage,/class="lateral[\s\S]*abrir-menu/);
-assert.doesNotMatch(chatPage,/lg-portada/);
+assert.doesNotMatch(chatPage,/class="lateral|abrir-menu|class="velo"|lg-portada/);
+assert.match(chatPage,/<div class="app lg-app lg-sin-menu">/);
+assert.match(chatPage,/<a class="icono lg-home" href="\/" aria-label="Portada">Portada<\/a>/);
+assert.doesNotMatch(page.replace(/<style>[\s\S]*?<\/style>/,''),/class="lateral|abrir-menu/);
+assert.match(page,/>Escribir<\/a><a class="icono lg-home" href="\/" aria-label="Portada">Portada<\/a>/);
 
-console.log('7 v3.3/v3.4 checks passed.');
+console.log('7 v3.3/v3.5 checks passed.');

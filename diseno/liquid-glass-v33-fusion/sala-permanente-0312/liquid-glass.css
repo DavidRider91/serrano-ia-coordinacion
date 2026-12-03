@@ -872,3 +872,8 @@ html,body{height:100%}
 @media (max-width:900px) and (min-height:1024px){.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile,.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-qwen{height:239px}.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-sala{height:270px}.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-hist,.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-herr{height:96px}}
 @media (max-width:900px) and (max-height:1000px){.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-herr{padding:14px 20px}}@media (max-width:900px) and (max-height:939px){.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-herr{padding:12px 18px}}
 @media (min-width:901px) and (max-height:689px){.app.lg-portada .lg-main .lg-contenido .home-main .lg-tile-herr{padding:10px 18px}}
+
+/* ===== v3.5: no side menu on any page (Claude Code, 3 Dec 2026) =====
+   The Portada is the index; every page uses the whole width and returns with «Portada». */
+.app.lg-app.lg-sin-menu{padding-left:16px}
+.lg-main .lg-chat-corner .lg-chat-nav .lg-escribir{margin-right:6px}
