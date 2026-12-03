@@ -1,0 +1,181 @@
+--- a/presentacion-sala.cjs
++++ b/presentacion-sala.cjs
+@@ -26,12 +26,23 @@
+ function navigation(active){
+  return menu.replace(/<a class="item" href="([^"]+)">/g,(tag,href)=>href===active?'<a class="item activo" href="'+href+'" aria-current="page">':tag);
+ }
++const subtitles={
++ '/':'NiPoGi · IA local',
++ '/sesion/ollama':'Local · no sale del NiPoGi',
++ '/grupo-jarvis':'Qwen, Jarvis, ChatGPT y Codex',
++ '/sesion/jarvis':'Destino con autorización',
++ '/sesion/chatgpt':'Destino con autorización',
++ '/sesion/codex':'Destino con autorización',
++ '/historial':'Búsqueda local cifrada',
++ '/herramientas':'Utilidades del NiPoGi',
++ '/destinos':'Estado de cada conexión'
++};
+ function frame(title,active,html,options={}){
+  const group=active==='/grupo-jarvis', display=title==='Sala'&&options.groupChat===false?false:group&&options.groupChat!==false;
+  return '<div class="fondo" aria-hidden="true"></div>'+navigation(active)+'<a class="velo" href="#" aria-label="Cerrar conversaciones"></a>'+
+  '<div class="app lg-app"><main class="principal vidrio flotante lg-main"><header class="barra lg-barra"><a class="icono abrir-menu" href="#menu" aria-label="Abrir navegación">Men&uacute;</a>'+
+- '<div class="titulo"><h2>'+esc(title)+'</h2><p>Serrano IA</p></div>'+
+- (display?'<a class="icono lg-home" href="#grupo-form" aria-label="Ir al mensaje nuevo">+</a>':active==='/'?'':'<a class="icono lg-home" href="/" aria-label="Portada">Portada</a>')+
++ '<div class="titulo"><h2>'+esc(title)+'</h2><p>'+esc(subtitles[active]||'Serrano IA')+'</p></div>'+
++ (display?'<a class="icono lg-home" href="#grupo-form" aria-label="Ir al mensaje nuevo">Escribir</a>':active==='/'?'':'<a class="icono lg-home" href="/" aria-label="Portada">Portada</a>')+
+  '</header><div class="lg-contenido'+(group&&!display?' lg-revision':'')+'">'+html+'</div></main></div>';
+ }
+ function renderSala(title,html,options={}){
+@@ -40,11 +51,25 @@
+  (options.groupChat?'<script defer src="/grupo-jarvis/cliente.js"></script>':'')+'</body></html>';
+ }
+ function translateNative(html,active){
+- if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1');
++ if(active==='/'||active==='/destinos')return html.replace(/>Ollama(<| local<)/g,'>Qwen$1').replace('Ollama funciona en local','Qwen funciona en local').replace(/>Online</g,'>Disponible<').replace(/>Offline</g,'>Desconectado<');
+  if(active==='/sesion/ollama')return html.replace('<h1>Ollama local</h1>','<h1>Qwen local</h1>').replace('placeholder="Escribe a Ollama"','placeholder="Escribe a Qwen"').replace('>Enviar a Ollama</button>','>Enviar a Qwen</button>');
+  return html;
+ }
++// The sidebar already returns to the start: drop the in-page back link, whatever the source.
++function dropBackLink(html,active){
++ return active==='/sesion/jarvis'?html.replace('<p><a href="/">Volver a Serrano IA</a></p>',''):html;
++}
++// Some views (Jarvis) send <!doctype><html><meta><title><style>... with no <head>/<body>.
++// Make both explicit, without touching their content, so the frame can be applied.
++function explicitBody(html){
++ if(/<body[\s>]/i.test(html)||/<\/head\s*>/i.test(html))return html;
++ const lead=/^\s*(?:<!doctype[^>]*>\s*)?(?:<html[^>]*>\s*)?(?:(?:<meta[^>]*>|<link[^>]*>|<title>[\s\S]*?<\/title>|<style[^>]*>[\s\S]*?<\/style>)\s*)*/i.exec(html);
++ const tail=/<\/html\s*>\s*$/i.exec(html);
++ if(!lead||!lead[0]||!/<html/i.test(lead[0])||!tail)return html;
++ return lead[0]+'</head><body>'+html.slice(lead[0].length,tail.index)+'</body></html>';
++}
+ function decorateHtml(html,info,from,presentation){
++ html=explicitBody(html);
+  const i=/<body(?:\s[^<>]*)?>/i.exec(html);
+  const end=/<\/body\s*>\s*<\/html\s*>\s*$/i.exec(html);
+  if(!i||!end||i.index+i[0].length>end.index||!/<\/head\s*>/i.test(html)||/<main\b[^>]*\blg-main\b/i.test(html))return html;
+@@ -53,7 +78,7 @@
+  const open=i[0].replace(/\bclass=(["'])(.*?)\1/i,(_,quote,str)=>'class='+quote+str+' lg-wide'+quote);
+  const body=/<body(?:\s[^<>]*)?>/i.test(open)&&/\bclass=/i.test(open)?open:open.slice(0,-1)+' class="lg-wide">';
+  const inner=html.slice(i.index+i[0].length,end.index);
+- return head+body+frame(info[0],info[1],from==='native'?translateNative(inner,info[1]):inner)+html.slice(end.index);
++ return head+body+frame(info[0],info[1],dropBackLink(from==='native'?translateNative(inner,info[1]):inner,info[1]))+html.slice(end.index);
+ }
+ function skinResponse(req,res,source){
+  const info=pageFor(req,source);
+--- a/liquid-glass.css
++++ b/liquid-glass.css
+@@ -252,3 +252,114 @@
+ .lg-wide .lg-contenido .home-main .shortcut{width:30%;max-width:none;min-height:60px;height:60px;margin:1%;font-size:15px}
+ .lg-wide .lg-contenido .home-main .shortcut:hover,.lg-wide .lg-contenido .home-main .shortcut:focus{background:#E1ECFF;color:#111827}
+ @media(max-width:520px){.lg-wide .lg-contenido .home-main .shortcut{width:47%}}
++
++/* ===== Capa de presentación unificada v3.2 (Claude Code, 3 dic 2026) =====
++   Una sola cabecera por pestaña, los mismos controles en todas y ningún control
++   real sustituido: solo se ocultan duplicados de navegación y se cambia el estilo.
++   Valores literales: sin variables CSS, vh/vw, calc, grid ni gap. */
++
++/* Same panel height on every tab (iPad 4 viewport minus margins). */
++.app .lg-main{min-height:736px}
++@media(max-width:900px){.app .lg-main{min-height:992px}}
++.lg-wide{max-width:none;margin:0;padding:0}
++
++/* Frame header: title + one subtitle; text buttons as glass pills. */
++.lg-main .lg-barra h2{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.2px}
++.lg-main .lg-barra p{font-size:13px;line-height:18px;color:#344050}
++.lg-main .lg-barra .icono{height:44px;border-radius:22px;padding:0 16px;font-size:15px;font-weight:600;color:#0B57D0;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9)}
++
++/* Duplicated chrome inside the content: the sidebar and the frame header already provide it. */
++.lg-contenido > header,
++.lg-contenido .home-header,
++.lg-contenido > main > nav:not(.home-shortcuts),
++.lg-contenido header a.back,
++.lg-contenido .top a.back,
++.lg-contenido .top > a,
++.lg-contenido > main > header > a{display:none}
++/* Inner page titles repeat the frame title: kept for screen readers only. */
++.lg-contenido h1,
++.lg-contenido .grupo-chat > h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0;padding:0}
++.lg-contenido .top,.lg-contenido > main > header{border:0;margin:0;padding:0;background:transparent}
++
++/* Lead line under the frame header, identical on every tab. */
++.lg-main .lg-contenido .sub,.lg-main .lg-contenido .subtitle,.lg-main .lg-contenido .grupo-miembros,
++.lg-main .lg-contenido > main > p:first-of-type{display:block;margin:0 0 16px;font-size:15px;line-height:21px;color:#344050}
++
++/* Thread areas: no inner box, bubbles carry the glass. */
++.lg-main .lg-contenido .chat,.lg-main .lg-contenido #conversation,.lg-main .lg-contenido .grupo-hilo,.lg-main .lg-contenido #messages{
++ background:transparent;border:0;box-shadow:none;padding:4px 0;margin:0 0 12px;min-height:240px}
++.lg-main .lg-contenido .empty,.lg-main .lg-contenido .quiet,.lg-main .lg-contenido #empty,.lg-main .lg-contenido .grupo-vacio{
++ padding:28px 16px;text-align:center;font-size:15px;color:#344050;border:1px dashed rgba(52,64,80,.35);border-radius:22px;background:rgba(255,255,255,.35)}
++.lg-main .lg-contenido .msg,.lg-main .lg-contenido .grupo-respuesta{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.7);border-radius:20px 20px 20px 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);padding:12px 16px;margin:0 0 12px;color:#111827}
++.lg-main .lg-contenido .msg.mine,.lg-main .lg-contenido .grupo-tu{background:#0B57D0;background:-webkit-linear-gradient(top,#1F64D6,#0B57D0);background:linear-gradient(180deg,#1F64D6,#0B57D0);color:#fff;border-color:rgba(255,255,255,.35);border-radius:20px 20px 6px 20px}
++.lg-main .lg-contenido .msg.mine b,.lg-main .lg-contenido .msg.mine p{color:#fff}
++
++/* One composer card for Qwen, Sala, ChatGPT and Codex. */
++.lg-main .lg-contenido .composer,.lg-main .lg-contenido .grupo-compositor,.lg-main .lg-contenido #composer{
++ display:block;margin:8px 0 12px;padding:12px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);
++ box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(16,24,40,.10)}
++.lg-main .lg-contenido .composer label,.lg-main .lg-contenido #composer label{font-size:13px;line-height:18px;font-weight:600;color:#344050;margin:0 0 6px}
++.lg-main .lg-contenido .composer textarea,.lg-main .lg-contenido .grupo-compositor textarea,.lg-main .lg-contenido #composer textarea{
++ display:block;width:100%;min-height:88px;margin:0 0 10px;padding:12px 14px;border:1px solid #7D8796;border-radius:18px;background:#fff;font-size:17px;line-height:22px;resize:none}
++.lg-main .lg-contenido .grupo-barra,.lg-main .lg-contenido #composer .actions,.lg-main .lg-contenido .composer .bar{
++ display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:flex-end;justify-content:flex-end;-webkit-flex-wrap:wrap;flex-wrap:wrap}
++.lg-main .lg-contenido .composer .bar{border:0;padding-top:0;line-height:22px}
++.lg-main .lg-contenido .composer .bar .chip,.lg-main .lg-contenido .composer .bar label{margin:0 8px 0 0}
++.lg-main .lg-contenido .grupo-barra .grupo-presencia{-webkit-flex:1;flex:1;margin:0;font-size:13px}
++.lg-main .lg-contenido label.attachment{display:block;margin:0 0 10px;padding:10px 12px;border:1px dashed #7D8796;border-radius:16px;background:rgba(255,255,255,.6);font-size:13px;font-weight:600;color:#344050}
++.lg-main .lg-contenido label.attachment input{display:block;margin-top:6px;min-height:0;border:0;padding:0;background:transparent;font-size:15px}
++
++/* Inputs. */
++.lg-main .lg-contenido input[type=text],.lg-main .lg-contenido input[type=search],.lg-main .lg-contenido input:not([type]),.lg-main .lg-contenido select{
++ min-height:44px;padding:10px 14px;border:1px solid #7D8796;border-radius:14px;background:#fff;font-size:17px;color:#111827}
++
++/* Buttons: primary = blue pill; secondary = glass pill; destructive = red outline. */
++.lg-main .lg-contenido button,.lg-main .lg-contenido #submit,.lg-main .lg-contenido #grupo-enviar,.lg-main .lg-contenido .send{
++ min-height:44px;padding:10px 22px;border:0;border-radius:22px;background:#0B57D0;color:#fff;font-size:17px;line-height:22px;font-weight:600;-webkit-appearance:none}
++.lg-main .lg-contenido button:active{background:#0947AA}
++.lg-main .lg-contenido input[value=status] ~ button,.lg-main .lg-contenido .cancel{background:#fff;color:#0B57D0;border:1px solid rgba(11,87,208,.35)}
++.lg-main .lg-contenido button[value=stop],.lg-main .lg-contenido .cancel{background:#fff;color:#B42318;border:1px solid rgba(180,35,24,.4)}
++.lg-main .lg-contenido button[disabled],.lg-main .lg-contenido #submit[disabled]{background:#DCE3EF;color:#344050;border:0}
++.lg-main .lg-contenido .btn,.lg-main .lg-contenido .chip,.lg-main .lg-contenido .download{
++ display:inline-block;min-height:44px;padding:10px 18px;border-radius:22px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
++ box-shadow:inset 0 1px 0 #fff;color:#0B57D0;font-size:15px;line-height:22px;font-weight:600;text-decoration:none}
++
++/* Status chips (Codex pill, ChatGPT statusline, connection tags, member labels). */
++.lg-main .lg-contenido .pill,.lg-main .lg-contenido .tag,.lg-main .lg-contenido .grupo-etiqueta,.lg-main .lg-contenido .statusline{
++ display:inline-block;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.9);color:#344050;font-size:13px;line-height:18px;font-weight:600}
++.lg-main .lg-contenido .top .pill{float:right;margin:0 0 8px 8px}
++.lg-main .lg-contenido .statusline{margin:0 0 12px}
++
++/* Lists on Conversaciones / Herramientas: one row card per entry. */
++.lg-main .lg-contenido > main > ul{list-style:none;margin:0;padding:0}
++.lg-main .lg-contenido > main > ul > li{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;
++ margin:0 0 10px;padding:8px 8px 8px 8px;border-radius:22px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75)}
++.lg-main .lg-contenido > main > ul > li .tag{margin-right:8px}
++
++/* Search form on Historial. */
++.lg-main .lg-contenido > main > form{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;margin:0 0 16px}
++.lg-main .lg-contenido > main > form input:not([type=hidden]){-webkit-flex:1 1 260px;flex:1 1 260px;margin:0 8px 8px 0}
++.lg-main .lg-contenido > main > form button,.lg-main .lg-contenido > main > form .btn{margin:0 8px 8px 0}
++
++/* Portada: large cards instead of small tiles. */
++.lg-main .lg-contenido .home-main .shortcut-heading{font-size:13px;line-height:18px;font-weight:600;color:#344050;text-transform:uppercase;letter-spacing:.4px;text-align:left;margin:4px 0 8px}
++.lg-main .lg-contenido .home-main .shortcut-grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -6px}
++.lg-main .lg-contenido .home-main .shortcut{width:31%;height:auto;min-height:104px;margin:6px 1%;padding:16px;border-radius:22px;text-align:left;
++ background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(16,24,40,.08);color:#111827;font-size:17px;font-weight:600}
++.lg-main .lg-contenido .home-main .shortcut small{display:inline-block;margin-top:10px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.85);color:#344050;font-size:13px;font-weight:600}
++@media(max-width:900px){.lg-main .lg-contenido .home-main .shortcut{width:48%}}
++
++/* Footnotes. */
++.lg-main .lg-contenido .foot{font-size:13px;line-height:18px;color:#344050;text-align:center}
++
++/* Jarvis: same composer card and lead line as the other destinations. */
++.lg-main .lg-contenido > h1 + p{display:block;margin:0 0 16px;font-size:15px;line-height:21px;color:#344050}
++.lg-main .lg-contenido #jarvis-form{display:block;margin:8px 0 12px;padding:12px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(16,24,40,.10);text-align:right}
++.lg-main .lg-contenido #jarvis-form label{display:block;text-align:left;font-size:13px;line-height:18px;font-weight:600;color:#344050;margin:0 0 6px}
++.lg-main .lg-contenido #jarvis-form textarea{display:block;width:100%;min-height:88px;margin:0 0 10px;padding:12px 14px;border:1px solid #7D8796;border-radius:18px;background:#fff;color:#111827;font-size:17px;line-height:22px;resize:none;text-align:left}
++.lg-main .lg-contenido #jarvis-state{display:inline-block;margin:0 0 12px;padding:4px 12px;border-radius:20px;background:#E8EEF6;color:#344050;font-size:13px;line-height:18px}
++.lg-main .lg-contenido #jarvis-result{margin:0;padding:0;background:transparent;border:0;white-space:pre-wrap;font:inherit;color:#111827}
++.lg-main .lg-contenido #jarvis-result:empty{display:none}
++
++/* Empty status tags (no state reported) are not shown. */
++.lg-main .lg-contenido .shortcut-label small:empty,.lg-main .lg-contenido .tag:empty,.lg-main .lg-contenido .pill:empty{display:none}

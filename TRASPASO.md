@@ -22,6 +22,10 @@
 - **Qué se hizo:** [guía](diseno/GUIA-LIQUID-GLASS.md) y [prototipo estático](diseno/serranoia-principal.html) con datos de ejemplo. El v3 no usa JavaScript, cumple la CSP del gateway y tiene autorización por destino, Claude apagado y una tabla de correspondencia con las plantillas de `c902879`. No se tocaron el gateway, el acceso ni los conectores.
 - **Pruebas y resultado:** contraste WCAG y capturas en Chromium en horizontal y vertical, servidas con la CSP del gateway, sin errores. El v3.1 cumple los requisitos del 1 de diciembre: sin variables CSS, `vh` ni JavaScript propio. Jarvis revisó el v3; su alcance queda solo en la Sala. Sin probar en Safari 10.1 real ni en el iPad físico.
 - **Riesgos y cómo revertir:** el rendimiento en el A6X está sin medir. Es un cambio solo de presentación: se revierte restaurando las plantillas anteriores.
+- **v3.2, presentación unificada (2026-12-03):**
+  - [Propuesta](diseno/liquid-glass-v32-empresarial/LEEME.md) sobre el marco de Jarvis (`2f06cd1`): las nueve pestañas comparten cabecera, línea de contexto, área y tarjeta de redacción, y la página de Jarvis queda enmarcada.
+  - Pruebas: 8/8 con la prueba de Jarvis y 4/4 con la prueba propia; capturas en Chromium con datos de ejemplo.
+  - Falta probarlo en el iPad físico. Jarvis decide si la incorpora a su rama.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
 
 ## Plantilla
