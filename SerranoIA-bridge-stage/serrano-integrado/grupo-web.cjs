@@ -50,8 +50,9 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
   function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
   function sendForm() {
     const id = issueId();
+    const preset = external?.isEnabled() && typeof external.requiredText === 'string' ? external.requiredText : '';
     return '<form id="grupo-form" class="grupo-compositor" method="post" action="' + route + '"><input type="hidden" name="token" value="' + token + '"><input type="hidden" name="id" value="' + id + '">' +
-      '<label class="grupo-solo-lector" for="message">Mensaje para el grupo</label><textarea id="message" name="text" required maxlength="4000" placeholder="Escribe al grupo…"></textarea>' +
+      '<label class="grupo-solo-lector" for="message">Mensaje para el grupo</label><textarea id="message" name="text" required maxlength="4000" placeholder="Escribe al grupo…">' + htmlText(preset) + '</textarea>' +
       '<div class="grupo-barra"><p id="grupo-estado" class="grupo-presencia" role="status"></p><button id="grupo-enviar" type="submit">Enviar</button></div></form>';
   }
   const htmlText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -91,6 +92,10 @@ function createGroupPage({ adapters, timeoutMs, now=Date.now, external, principa
     if(!external||typeof principal!=='string'||!principal||!Object.hasOwn(fields,action))return show('<p>Solicitud no autorizada.</p>',403);
     const keys=['token','action',...fields[action]];
     if(keys.some(k=>form.getAll(k).length!==1)||[...form.keys()].some(k=>!keys.includes(k)))return show('<p>Solicitud no autorizada.</p>',403);
+    const requiredText=typeof external.requiredText === 'string' ? external.requiredText : null;
+    const reviewText=action==='preview_round' ? messages.get(form.get('roundId')) : form.get('text');
+    if(requiredText!==null && ['preview','preview_set','preview_round'].includes(action) && typeof reviewText==='string' && reviewText!==requiredText)
+      return show('<p>Este piloto solo admite el texto exacto <strong>'+htmlText(requiredText)+'</strong>. No se ha preparado ningún envío.</p>',422);
     const check=id=>'<p>Recibo: <code>'+htmlText(id)+'</code></p><form method="post" action="'+route+'"><input type="hidden" name="token" value="'+token+'">'+
       '<input type="hidden" name="action" value="status"><input type="hidden" name="approvalId" value="'+htmlText(id)+'">'+
       '<button type="submit">Consultar entrega sin reenviar</button></form>';
