@@ -39,7 +39,8 @@
 - **v3.6 (2026-12-03, 23:55):** en la Portada, la Sala pasa a ser una tarjeta del mismo tamaño que las demás. David eligió mantenerla porque es el único acceso al corte de envíos externos.
   - Distribución: arriba los cuatro chats y debajo Sala, Historial y Herramientas.
   - Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 7/7.
-- **v3.5 (2026-12-03, 23:45; sin confirmar en el iPad):** ninguna pestaña muestra la barra lateral; cada una ocupa todo el ancho y vuelve con «Portada», que se añade también a la Sala. Cambian `presentacion-sala.cjs` y `liquid-glass.css`, y una línea de la prueba de Jarvis, que antes comprobaba el botón «Menú». Pruebas: 8/8 y 7/7.
+  - Aplicada; confirmada con la foto de la Portada en horizontal de las 00:01. Falta la Portada en vertical.
+- **v3.5 (2026-12-03, 23:45; aplicada, confirmada con la foto de Jarvis de las 00:02):** ninguna pestaña muestra la barra lateral; cada una ocupa todo el ancho y vuelve con «Portada», que se añade también a la Sala. Cambian `presentacion-sala.cjs` y `liquid-glass.css`, y una línea de la prueba de Jarvis, que antes comprobaba el botón «Menú». Pruebas: 8/8 y 7/7.
 - **v3.4 (2026-12-03, 23:35, aplicada; foto de las 23:32):** la Portada pasa a ser un solo cuadro a todo el ancho, sin barra lateral ni «Menú», con el título «Serrano IA» y una tarjeta nueva para «Herramientas». Cambian `presentacion-sala.cjs` y `liquid-glass.css`. Pruebas: 8/8 y 7/7.
 - **v3.3.3 (2026-12-03, 23:25):** el hilo de la Sala y el de Qwen crecen hasta llevar el formulario al pie del cuadro, con tramos de 8 px de alto de ventana. Solo cambia `liquid-glass.css`. Pruebas: 8/8 y 6/6.
 - **Pendiente / decisión de David:** si el prototipo HTML puede quedarse en `diseno/` (el README excluye el código de este repositorio; `herramientas/` es el precedente) o debe pasar al repositorio de la app; y si se integra.
