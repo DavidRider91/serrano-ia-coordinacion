@@ -147,6 +147,25 @@ Encargo de David, tras la foto de Jarvis de las 23:33: al abrir un chat solo deb
 
 El cambio respecto a la v3.4 está en [`cambios-v35-sobre-v34.diff`](cambios-v35-sobre-v34.diff).
 
+## v3.6: Sala del mismo tamaño que las demás tarjetas (2026-12-03, 23:55)
+
+**Por qué:** encargo de David a partir de la foto de las 23:48. La tarjeta grande de la Sala ocupaba demasiado espacio. David eligió mantenerla, pero del mismo tamaño que las demás, porque es el único acceso a la conversación en grupo y al corte «Cortar envíos externos y vaciar cola».
+
+**Distribución de la Portada:**
+- **Horizontal:** los cuatro chats (Qwen, Jarvis, ChatGPT y Codex) van en una fila. Debajo van Sala, Historial y Herramientas.
+- **Vertical:** los chats van en dos filas de dos y debajo, en una fila, Sala, Historial y Herramientas.
+- **Formato de las tarjetas:** todas tienen el mismo, con el icono arriba, el nombre, el rol y, en los chats, el estado.
+
+**Archivos:**
+- Solo cambia `liquid-glass.css`: el bloque de la v3.4 se sustituye por el de la v3.6, sin dejar reglas antiguas. El módulo no cambia.
+- El cambio está en [`cambios-v36-sobre-v35.diff`](cambios-v36-sobre-v35.diff).
+
+**Comprobado en Chromium:**
+- No hay solapes ni desplazamiento en la Portada a ninguna altura de las probadas.
+- El resto de pestañas sigue igual.
+- Pruebas: 8/8 y 7/7.
+- Captura: `capturas/v36-portada-1024x672-768x954.png`.
+
 ## Comprobaciones
 
 Hechas por Claude Code en Chromium, con datos de ejemplo y sin red:
