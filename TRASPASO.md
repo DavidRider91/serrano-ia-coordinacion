@@ -23,3 +23,4 @@
 - Pruebas y resultado:
 - Riesgos y cómo revertir:
 - Pendiente / decisión de David:
+- Fecha y quién lo verificó:
